@@ -304,10 +304,24 @@ function pagePath(path) {
     "</div>";
   document.body.appendChild(aboutDialog);
 
+  // Closing bands the box out from the bottom first (css), then closes.
+  var aboutClosing = null;
+  function closeAbout() {
+    if (!aboutDialog.open || aboutClosing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { aboutDialog.close(); return; }
+    aboutDialog.classList.add("is-closing");
+    aboutClosing = setTimeout(function () {
+      aboutClosing = null;
+      aboutDialog.classList.remove("is-closing");
+      aboutDialog.close();
+    }, 420);
+  }
   var aboutClose = aboutDialog.querySelector(".about__close");
-  aboutClose.addEventListener("click", function () { aboutDialog.close(); });
+  aboutClose.addEventListener("click", closeAbout);
   // A click on the dimmed backdrop (outside the box) also closes it
-  aboutDialog.addEventListener("click", function (e) { if (e.target === aboutDialog) aboutDialog.close(); });
+  aboutDialog.addEventListener("click", function (e) { if (e.target === aboutDialog) closeAbout(); });
+  // Escape: run the same banded close instead of vanishing at once
+  aboutDialog.addEventListener("cancel", function (e) { e.preventDefault(); closeAbout(); });
   var aboutReturnFocus = trigger;
   aboutDialog.addEventListener("close", function () { aboutReturnFocus.focus(); });
   document.querySelectorAll("[data-about]").forEach(function (aboutLink) {
@@ -1028,8 +1042,31 @@ function pagePath(path) {
   // data-gallery (full-size files) and data-gallery-thumbs (small files),
   // space-separated, in the same order. The first is the grid photo.
   // Clicking a thumbnail shows that photo; the popup stays open.
-  function showPhoto(k) {
-    big.src = gallery[k];
+  // Switching photos from a thumbnail dissolves: a copy of the current
+  // photo sits on top, the new one loads underneath, then the copy fades out.
+  var dissolveMs = 180;
+  function showPhoto(k, dissolve) {
+    var current = big.getAttribute("src");
+    if (dissolve && current && current !== gallery[k] &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      Array.prototype.forEach.call(pop.querySelectorAll(".lightbox__ghost"), function (g) { g.remove(); });
+      var ghost = big.cloneNode();
+      ghost.classList.add("lightbox__ghost");
+      ghost.alt = "";
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.style.cssText = "position:absolute;margin:0;pointer-events:none;" +
+        "left:" + big.offsetLeft + "px;top:" + big.offsetTop + "px;" +
+        "width:" + big.offsetWidth + "px;height:" + big.offsetHeight + "px";
+      big.parentNode.appendChild(ghost);
+      big.src = gallery[k];
+      var fade = function () {
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dissolveMs, easing: "ease-out" })
+          .onfinish = function () { ghost.remove(); };
+      };
+      if (big.decode) big.decode().then(fade, fade); else fade();
+    } else {
+      big.src = gallery[k];
+    }
     var description = thumbs.children[k].getAttribute("data-photo-alt");
     if (description) big.alt = description;
     Array.prototype.forEach.call(thumbs.children, function (b, j) {
@@ -1059,7 +1096,7 @@ function pagePath(path) {
       b.appendChild(im);
       b.addEventListener("click", function (e) {
         e.stopPropagation(); // a thumbnail click doesn't close the popup
-        showPhoto(k);
+        showPhoto(k, true);
       });
       thumbs.appendChild(b);
       new Image().src = src; // load ahead so switching is instant
@@ -1075,6 +1112,9 @@ function pagePath(path) {
     meta.textContent = "";
     var ceramics = item && item.getAttribute("data-kind") === "ceramics";
     pop.classList.toggle("lightbox--ceramics", !!ceramics);
+    // Ceramics and orchid popups band in from the top (see css).
+    var kind = item && item.getAttribute("data-kind");
+    pop.classList.toggle("lightbox--band", kind === "ceramics" || kind === "species" || kind === "hybrid");
     if (!nativeSize || !item || !item.getAttribute("data-kind")) {
       meta.hidden = true;
       return;
@@ -1241,6 +1281,12 @@ function pagePath(path) {
     }
     sizeFor();
     viewport.scrollTop = 0;
+    // Snap to the closed look first, with no animation (e.g. the ceramics
+    // fade, whose class is set just above), so the opening always runs from
+    // its start. Without this, the very first popup after page load skips it.
+    pop.classList.add("lightbox--snap");
+    void pop.offsetWidth;
+    pop.classList.remove("lightbox--snap");
     document.documentElement.classList.add("lightbox-open");
     // Keyboard users land on the close control. Mouse and touch users get
     // focus on the popup itself, so the hidden X doesn't flash into view.

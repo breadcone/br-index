@@ -3553,13 +3553,43 @@ html:not(.js) .view-toggle {
   -webkit-backdrop-filter: blur(12px) saturate(1.1);
 }
 
-.about[open] {
-  animation: about-in 200ms ease-out;
+/* Bands in from the top and out from the bottom, like the photo popups
+   (same tall black-to-clear mask; the closing class is set in js/main.js). */
+.about {
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
 }
 
-@keyframes about-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+.about[open] {
+  animation: about-band-in 420ms ease-out;
+}
+
+.about[open].is-closing {
+  animation: about-band-out 420ms ease-in forwards;
+}
+
+.about.is-closing::backdrop {
+  animation: about-backdrop-out 420ms ease-in forwards;
+}
+
+@keyframes about-band-in {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to   { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+@keyframes about-band-out {
+  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to   { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+}
+
+@keyframes about-backdrop-out {
+  to { opacity: 0; }
 }
 
 /* The grid places every part directly, so the two wrappers draw no box */
@@ -4107,6 +4137,72 @@ html:not(.js) .view-toggle {
   .lightbox--full.lightbox--ceramics {
     transition-delay: 0s;
   }
+}
+
+/* Ceramics and orchids (.lightbox--band, set in js/main.js): the whole
+   popup fades in as a gradient, top first, then down. The mask is a tall black-to-clear gradient; sliding it up sweeps
+   the visible part from the top edge to the bottom. Replaces the
+   grow-from-center box used by other popups. */
+.lightbox.lightbox--band {
+  --band-time: 420ms;
+}
+
+.lightbox.lightbox--ceramics {
+  transition: visibility 0s linear var(--band-time); /* stay up for the whole fade out */
+}
+
+.lightbox.lightbox--band .lightbox__frame {
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+  transition:
+    -webkit-mask-position var(--band-time) ease-in,
+    mask-position var(--band-time) ease-in;
+}
+
+.lightbox-open .lightbox.lightbox--band .lightbox__frame {
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  transition:
+    -webkit-mask-position var(--band-time) ease-out,
+    mask-position var(--band-time) ease-out;
+}
+
+/* Lets the page snap the popup to its closed look with no animation
+   (js/main.js), so the first opening after page load still runs. */
+.lightbox--snap .lightbox__frame {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox.lightbox--ceramics {
+    transition-delay: 0s;
+  }
+}
+
+.lightbox.lightbox--band .lightbox__box,
+.lightbox-open .lightbox.lightbox--band .lightbox__box {
+  clip-path: none;
+  transition: none;
+}
+
+.lightbox.lightbox--band .lightbox__box::before,
+.lightbox-open .lightbox.lightbox--band .lightbox__box::before {
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transition: none;
+}
+
+.lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs,
+.lightbox-open .lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs {
+  translate: none;
+  clip-path: none;
+  transition: none;
 }
 
 /* The selected ceramics thumbnail is marked by opacity. Keep keyboard
