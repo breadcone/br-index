@@ -1408,6 +1408,64 @@ function pagePath(path) {
     }, true);
   }
 
+  // Ceramics and orchid popups on phones: swiping left goes to the next
+  // work and swiping right to the previous one, in the order the grid
+  // shows them on screen (left to right, top to bottom, skipping hidden
+  // tiles). It wraps around at the ends. Other popups keep
+  // swipe-right-to-close.
+  var gridKinds = { ceramics: "ceramics", species: "orchids", hybrid: "orchids" };
+  function gridNeighbor(dir) {
+    var item = lastPhoto && lastPhoto.closest(".work-squares__item[data-kind]");
+    var family = item && gridKinds[item.getAttribute("data-kind")];
+    if (!family) return null;
+    var list = Array.prototype.filter.call(
+      document.querySelectorAll(".work-squares__item[data-kind][data-popup-id]"),
+      function (el) {
+        return gridKinds[el.getAttribute("data-kind")] === family &&
+          el.getClientRects().length && fragmentPhotos.has("#" + el.dataset.popupId);
+      }
+    ).map(function (el) { return { el: el, r: el.getBoundingClientRect() }; });
+    list.sort(function (a, b) {
+      return Math.abs(a.r.top - b.r.top) > 2 ? a.r.top - b.r.top : a.r.left - b.r.left;
+    });
+    var i = list.findIndex(function (o) { return o.el === item; });
+    if (i < 0 || list.length < 2) return null;
+    var next = list[(i + dir + list.length) % list.length].el;
+    return fragmentPhotos.get("#" + next.dataset.popupId);
+  }
+
+  // The current work slides a little toward the swipe and fades out, then
+  // the next one fades in from the other side (about 300ms in all).
+  var swapping = false;
+  function swapTo(photo, dir) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !frame.animate) {
+      open(photo);
+      return;
+    }
+    swapping = true;
+    var dx = dir > 0 ? -24 : 24;
+    var out = frame.animate(
+      [{ opacity: 1, transform: "translateX(0)" }, { opacity: 0, transform: "translateX(" + dx + "px)" }],
+      { duration: 120, easing: "ease-in", fill: "forwards" }
+    );
+    out.onfinish = function () {
+      if (!lastPhoto) { out.cancel(); swapping = false; return; } // closed mid-swipe
+      open(photo);
+      var ready = big.decode ? big.decode().catch(function () {}) : Promise.resolve();
+      var wait = new Promise(function (r) { setTimeout(r, 400); });
+      Promise.race([ready, wait]).then(function () {
+        frame.animate(
+          [{ opacity: 0, transform: "translateX(" + (-dx) + "px)" }, { opacity: 1, transform: "translateX(0)" }],
+          { duration: 160, easing: "ease-out" }
+        );
+        out.cancel();
+        swapping = false;
+        // Have the works on either side ready for the next swipe
+        [1, -1].forEach(function (d) { var p = gridNeighbor(d); if (p) preload(p); });
+      });
+    };
+  }
+
   pop.addEventListener("pointerdown", function (e) {
     swipeStart = null;
     swipeClosed = false;
@@ -1421,7 +1479,15 @@ function pagePath(path) {
     var x = e.clientX - swipeStart.x;
     var y = e.clientY - swipeStart.y;
     swipeStart = null;
-    if (x < 65 || x < Math.abs(y) * 1.5) return;
+    if (Math.abs(x) < 65 || Math.abs(x) < Math.abs(y) * 1.5) return;
+    var dir = x < 0 ? 1 : -1;
+    var neighbor = gridNeighbor(dir);
+    if (neighbor) {
+      swipeClosed = true; // swallow the click that follows the swipe
+      if (!swapping) swapTo(neighbor, dir);
+      return;
+    }
+    if (x < 0) return;
     swipeClosed = true;
     close();
   });

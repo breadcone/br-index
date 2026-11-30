@@ -1090,7 +1090,14 @@ a.work-squares__item:focus-visible {
   letter-spacing: var(--tracking-serif);
 }
 
-.work-squares__item:hover .work-squares__caption,
+/* Hover shows it only with a real mouse/trackpad; on touch screens a tap
+   would flash it and leave it stuck after the popup closes */
+@media (hover: hover) {
+  .work-squares__item:hover .work-squares__caption {
+    opacity: 1;
+  }
+}
+
 .work-squares__item:focus-visible .work-squares__caption {
   opacity: 1;
 }
