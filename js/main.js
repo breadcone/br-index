@@ -59,8 +59,7 @@ function pagePath(path) {
           { text: "Cloud Pak System", meta: "2018–2021", href: "projects/cloud-pak-system.html" },
           { text: "Cloud Pak AIOps", meta: "2021–2022", href: "projects/cloud-pak-aiops.html" }
         ] },
-        { label: "Info", items: [ABOUT, RESUME] },
-        { label: "Contact", items: [EMAIL, LINKEDIN] }
+        { label: "Access points", items: [ABOUT, RESUME, EMAIL, LINKEDIN] }
       ]
     },
     "br-index/ceramics": {
@@ -248,11 +247,34 @@ function pagePath(path) {
       "</div>" +
       '<div class="about__main">' +
         '<div class="about__text"><p class="label">About</p>' +
-          "<p>Brian Lê is a Design Lead at IBM, working at the intersection of complex technology and human understanding. With a background in traditional graphic design, his practice emphasizes typography, information design, and visual systems to humanize mission-critical systems.</p>" +
+          "<p>Brian is a Design Lead at IBM, working at the intersection of complex technology and human understanding. With a background in traditional graphic design, his practice emphasizes typography, information design, and visual systems to humanize mission-critical systems.</p>" +
+          // headshot: at the bottom left, turned slightly, toned blue; its
+          // line draws in, then the photo (css)
+          // a halftone dot version sits on top and fades away on hover
+          '<span class="about__photo">' +
+            '<img src="' + url("images/home/headshot.webp") + '" width="440" height="440" alt="Headshot of Brian Lê">' +
+            '<img class="about__photo-dots" src="' + url("images/home/headshot-halftone.webp") + '" width="440" height="440" alt="" aria-hidden="true">' +
+          '</span>' +
           '<p class="about__resume"><a data-oval href="' + url(RESUME.href) + '" target="_blank" rel="noopener">Resume.pdf</a></p></div>' +
       "</div>" +
     "</div>";
   document.body.appendChild(aboutDialog);
+
+  // Phones: the orb stays square and as tall as the Name / Location boxes
+  // beside it, so there's no gap under it. Its column is set to that height
+  // (at most half the popup's width); the name boxes take the rest.
+  (function () {
+    var grid = aboutDialog.querySelector(".about__grid");
+    var info = aboutDialog.querySelector(".about__info");
+    var phone = window.matchMedia("(max-width: 800px)");
+    function fitCover() {
+      if (!phone.matches) { grid.style.gridTemplateColumns = ""; return; }
+      var size = Math.min(info.offsetHeight, Math.floor(grid.clientWidth / 2));
+      if (size) grid.style.gridTemplateColumns = size + "px 1fr";
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitCover).observe(info);
+    if (phone.addEventListener) phone.addEventListener("change", fitCover);
+  })();
 
   // Closing bands the box out from the bottom first (css), then closes.
   var aboutClosing = null;
