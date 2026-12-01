@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: AI Framework for IBM z/OS, To-be screens (dark)</title>
+<meta name="robots" content="noindex">
+<script>
+  // ?embed=wlm or ?embed=le shows just that screen (for a case study iframe)
+  (function () {
+    var m = /[?&]embed=(\w+)/.exec(location.search);
+    if (m) { document.documentElement.classList.add('embed'); document.documentElement.dataset.screen = m[1]; }
+  })();
+</script>
+<style>
+/* ------------------------------------------------------------------
+   Two To-be screens rebuilt live in Carbon's darkest (Gray 100) theme.
+   Each app is drawn at its real size (1333px wide, the screenshots
+   were 1.8x) and scaled to fit its frame. Intro plays once when the
+   screen is mostly in view; every animation pauses while it's off
+   screen.
+   ------------------------------------------------------------------ */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); }
+
+:root {
+  /* IBM Design Language palette */
+  --gray-10: #f4f4f4;  --gray-20: #e0e0e0;  --gray-30: #c6c6c6;  --gray-50: #8d8d8d;
+  --gray-60: #6f6f6f;  --gray-70: #525252;  --gray-80: #393939;  --gray-80-hover: #474747;
+  --gray-90: #262626;  --gray-100: #161616;
+  --blue-20: #d0e2ff;  --blue-40: #78a9ff;  --blue-50: #4589ff;  --blue-60: #0f62fe;
+  --blue-60-hover: #0050e6;  --blue-70: #0043ce;
+  --green-30: #a7f0ba; --green-40: #42be65; --green-70: #0e6027;
+  --yellow-30: #f1c21b;
+
+  /* Carbon g100 (the darkest theme) roles */
+  --bg: var(--gray-100);
+  --layer: var(--gray-90);
+  --layer-hover: #333333;              /* Carbon layer-hover-01, g100 */
+  --layer-accent: var(--gray-80);      /* table header */
+  --border: var(--gray-80);            /* lines inside panels and tables */
+  --text: var(--gray-10);
+  --text-2: var(--gray-30);
+  --placeholder: var(--gray-50);
+  --link: var(--blue-40);
+  --ok: var(--green-40);
+  --info: var(--blue-50);
+  --off: var(--gray-50);
+  --warn: var(--yellow-30);
+
+  --ease-in: cubic-bezier(0, 0, .3, 1);
+  --ease-pop: cubic-bezier(.3, 1.4, .5, 1);
+  --ease-std: cubic-bezier(.2, 0, .38, .9);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 40px 24px 64px; }
+
+/* ---------- review page ---------- */
+.review { max-width: 1040px; margin: 0 auto; }
+.review__title { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.review__note { margin: 0 0 32px; font-size: 14px; color: #444; }
+.shot + .shot { margin-top: 48px; }
+.shot__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 12px; }
+.shot__name { margin: 0; font-size: 14px; font-weight: 700; }
+.controls { display: flex; gap: 8px; flex-shrink: 0; }
+.controls button {
+  font: inherit; font-size: 14px; background: #fff; color: #000;
+  border: 1px solid #000; border-radius: 0; padding: 6px 12px; cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.controls button:hover, .controls button[aria-pressed="true"] { background: #1f3fd8; color: #fff; }
+.controls button:focus-visible { outline: 2px solid #1f3fd8; outline-offset: 2px; }
+
+.viewport { position: relative; overflow: hidden; background: var(--bg); }
+.viewport--wlm { aspect-ratio: 1333 / 740; }
+.viewport--le  { aspect-ratio: 1333 / 789; }
+
+/* ?embed=…: one screen, nothing around it */
+.embed, .embed body { overflow: hidden; background: transparent; }
+.embed body { padding: 0; }
+.embed .review { max-width: none; }
+.embed .review__title, .embed .review__note, .embed .shot__head { display: none; }
+.embed[data-screen="wlm"] .shot--le, .embed[data-screen="le"] .shot--wlm { display: none; }
+.embed .shot + .shot { margin-top: 0; }
+
+/* ---------- the app, drawn at 1x ---------- */
+.app {
+  position: absolute; top: 0; left: 0; width: 1333px;
+  transform-origin: 0 0; transform: scale(var(--s, 1));
+  background: var(--bg); color: var(--text);
+  font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 20px; letter-spacing: .16px;
+  overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+.app--wlm { height: 740px; }
+.app--le  { height: 789px; }
+.icon { display: block; width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+/* header + rail (same as the home prototype) */
+.hdr {
+  position: absolute; top: 0; left: 0; right: 0; height: 48px; z-index: 3;
+  display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.hdr__name { position: relative; top: 1px; padding-left: 16px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .26px; }
+.hdr__actions { margin-left: auto; display: flex; }
+.hdr__btn { width: 48px; height: 47px; display: grid; place-items: center; }
+.hdr__btn .icon { width: 20px; height: 20px; }
+
+.rail {
+  position: absolute; top: 48px; left: 0; bottom: 0; width: 49px; z-index: 2;
+  background: var(--bg); border-right: 1px solid var(--border); padding-top: 17px;
+}
+.rail__item { position: relative; height: 32px; display: grid; place-items: center; color: var(--gray-20); }
+.rail__item--active { background: var(--layer); color: var(--text); }
+.rail__item--active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--blue-60); }
+.rail__rule { display: block; width: 16px; height: 1px; margin: 8px auto 8px 16px; background: var(--border); }
+
+/* content */
+.main {
+  position: absolute; top: 48px; left: 49px; right: 0; bottom: 0; padding: 17px 16px 16px;
+  overflow-y: auto; overscroll-behavior: auto;
+  scrollbar-width: thin; scrollbar-color: var(--gray-70) transparent;
+}
+.panel { background: var(--layer); }
+.panel + .panel { margin-top: 16px; }
+.prow { border-top: 1px solid var(--border); }
+.prow:first-child { border-top: 0; }
+
+.prow--crumb { height: 48px; display: flex; align-items: center; padding: 0 16px; }
+.prow--crumb a { color: var(--link); text-decoration: none; }
+.crumb-sep { margin: 0 9px; }
+
+.title { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; }
+.title .icon { width: 24px; height: 24px; }
+.prow--title { padding: 18px 16px 16.5px; }
+.desc { margin: 4.5px 0 0; }
+
+.prow--accordion { height: 48px; display: flex; align-items: center; gap: 17px; padding-left: 17px; }
+
+.info { display: grid; padding: 18px 16px 11px; }
+.app--le .info dt { margin-bottom: 6px; }
+.app--wlm .info { grid-template-columns: 158px 93px auto; padding: 17px 16px 12.5px; }
+.app--wlm .info dt { margin-bottom: 5.5px; }
+.app--le  .info { grid-template-columns: 150px 136px auto; }
+.info dt { font-size: 12px; line-height: 16px; letter-spacing: .32px; color: var(--text-2); }
+.info dd { margin: 0; display: flex; align-items: center; gap: 9px; min-height: 20px; }
+.info div { min-width: 0; }
+
+.toolbar { position: relative; height: 49px; display: flex; align-items: center; }
+.search { display: flex; align-items: center; gap: 17px; padding-left: 16px; font-size: 14px; color: var(--placeholder); }
+.search .icon { color: var(--text-2); }
+.tools { margin-left: auto; display: flex; height: 100%; }
+.tool { width: 48px; height: 100%; display: grid; place-items: center; color: var(--text); }
+.tool .icon { width: 16px; height: 16px; }
+.btn-train {
+  width: 115px; height: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; background: var(--blue-60); color: #fff; font-size: 14px; cursor: pointer;
+  transition: background-color 110ms var(--ease-std);
+}
+.btn-train:hover { background: var(--blue-60-hover); }
+
+/* table */
+.table { position: relative; }
+.tr {
+  position: relative; display: grid; grid-template-columns: var(--cols); align-items: center;
+  height: 49px; border-bottom: 1px solid var(--border);
+  transition: background-color 110ms var(--ease-std);
+}
+.thead { background: var(--layer-accent); font-weight: 600; }
+.tbody .tr:hover { background: var(--layer-hover); }
+.td { padding-left: 16px; display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+.td--flush { padding-left: 0; }
+.td a { color: var(--link); text-decoration: none; }
+.app--wlm { --cols: 37px 291px 292px 292px 1fr; }
+.app--le  { --cols: 48px 23px 201px 203px 201px 202px 126px 1fr; }
+.app--wlm .td--status { gap: 5px; }
+.app--wlm .td--mode   { gap: 4px; }
+.app--le  .td--status { gap: 7px; }
+.app--le  .td--flags  { gap: 12px; }
+.td--expand { justify-content: center; padding-left: 0; }
+.overflow { position: absolute; right: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center; }
+
+.checkbox { width: 16px; height: 16px; border: 1px solid var(--text); border-radius: 2px; }
+.app--wlm .td--check .checkbox { margin-left: 18px; }
+.app--le  .td--check .checkbox { margin-left: 4px; }
+
+.tag {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 9px;
+  font-size: 12px; line-height: 16px; letter-spacing: .32px; white-space: nowrap;
+}
+.tag--green { background: var(--green-70); color: var(--green-30); }
+.tag--blue  { background: var(--blue-70);  color: var(--blue-20); }
+.tag--gray  { background: var(--gray-70);  color: var(--gray-20); }
+
+.st-ok   { color: var(--ok); }
+.st-info { color: var(--info); }
+.st-off  { color: var(--off); }
+.st-flag { color: var(--link); }
+.st-warn { color: var(--warn); }
+.st-warn .bang { fill: #000; }
+
+/* Carbon small loading indicator */
+.spinner { width: 16px; height: 16px; display: block; flex-shrink: 0; }
+.spinner circle { fill: none; stroke-width: 2; }
+.spinner .track { stroke: var(--border); }
+.spinner .arc { stroke: var(--blue-50); stroke-dasharray: 26 40; stroke-linecap: butt; }
+
+/* the AI layer: the column the model fills in glows */
+.ai-col {
+  position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgb(69 137 255 / .26) 0, rgb(69 137 255 / .1) 38%, rgb(69 137 255 / 0) 75%);
+  box-shadow: inset 1px 0 0 rgb(120 169 255 / .45);
+  mix-blend-mode: screen; transform-origin: 0 50%; will-change: opacity, transform;
+}
+.app--wlm .ai-col { left: 620px; width: 292px; }   /* Performance metrics */
+.app--le  .ai-col { left: 676px; width: 202px; }   /* Recommendations */
+
+/* pagination */
+.pager { position: relative; height: 48px; font-size: 14px; line-height: 48px; }
+.pager > * { position: absolute; top: 0; }
+.pager .icon { top: 16px; }
+.pager .vr { top: 0; width: 1px; height: 48px; background: var(--border); }
+.pager .pbtn { width: 48px; height: 48px; display: grid; place-items: center; }
+
+/* compare overlay (the original light screenshot) */
+.ref { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: 0 0 / 100% 100% no-repeat; }
+.app--wlm .ref { background-image: url("../../images/projects/ai-framework/04-sc.webp"); }
+.app--le  .ref { background-image: url("../../images/projects/ai-framework/05-sc-1.webp"); }
+.comparing .ref { opacity: .5; }
+
+/* ------------------------------------------------------------------
+   Motion. .a = part of the intro (--d = delay). Endless animations
+   (loader, AI glow) start with the intro. .paused freezes everything
+   while the screen is off screen.
+   ------------------------------------------------------------------ */
+@keyframes rise   { from { opacity: 0; transform: translateY(var(--y, 12px)); } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes fade   { from { opacity: 0; } }
+@keyframes pop    { from { opacity: 0; transform: scale(.6); } }
+@keyframes spin   { to { transform: rotate(360deg); } }
+@keyframes sweepIn  { from { opacity: 0; transform: scaleX(0); } 60% { opacity: 1; } to { opacity: 1; transform: scaleX(1); } }
+@keyframes aiBreathe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+.js .stage:not(.play) .a,
+.js .stage:not(.play) .pop,
+.js .stage:not(.play) .ai-col { opacity: 0; }
+.play .a { animation: var(--k, rise) var(--t, .6s) var(--e, var(--ease-in)) var(--d, 0s) both; }
+.play .hdr    { --k: fade; --t: .5s; }
+.play .rail   { --k: slideR; --t: .6s; --d: .05s; }
+.play .panel  { --y: 16px; --t: .7s; }
+.play .tr.a   { --y: 8px; --t: .5s; }
+.play .fade   { --k: fade; --t: .5s; }
+.play .pop    { animation: pop .4s var(--ease-pop) calc(var(--d, 0s) + .25s) both; }
+.play .spinner { animation: spin 1.1s linear infinite; }
+.play .ai-col { animation: sweepIn 1s var(--ease-in) var(--d-ai) both, aiBreathe 3s ease-in-out calc(var(--d-ai) + 1s) infinite; }
+.app { --d-ai: 1.4s; }
+
+.paused, .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .stage:not(.play) .a, .js .stage:not(.play) .pop, .js .stage:not(.play) .ai-col { opacity: 1; }
+  .play .a, .play .pop, .play .spinner, .play .ai-col { animation: none; }
+}
+
+@media (max-width: 640px) {
+  body { padding: 24px 12px 48px; }
+  .shot__head { flex-direction: column; align-items: start; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Carbon icons (@carbon/icons 11.92) -->
+  <symbol id="i-notification" viewBox="0 0 16 16"><path d="M14.4,10.1L13,8.8V6.5c0-2.6-1.9-4.7-4.5-5v-1h-1v1C5,1.8,3,3.9,3,6.5v2.3l-1.4,1.3c-0.1,0.1-0.2,0.2-0.1,0.4V12	c0,0.3,0.2,0.5,0.4,0.5c0,0,0,0,0.1,0h3.5C5.5,13.9,6.6,15,8,15s2.5-1.1,2.5-2.5H14c0.3,0,0.5-0.2,0.5-0.4c0,0,0,0,0-0.1v-1.5	C14.5,10.4,14.4,10.2,14.4,10.1z M8,14c-0.8,0-1.5-0.7-1.5-1.5h3C9.5,13.3,8.8,14,8,14z M13.5,11.5h-11v-0.8l1.3-1.4	C3.9,9.3,4,9.1,4,9V6.5c0-2.2,1.8-4,4-4s4,1.8,4,4V9c0,0.1,0.1,0.3,0.1,0.4l1.4,1.3V11.5z"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 32 32"><path d="M15 12H17V30H15z"/><path d="M11.33,18.22a7,7,0,0,1,0-10.44l1.34,1.49a5,5,0,0,0,0,7.46Z"/><path d="M20.67,18.22l-1.34-1.49a5,5,0,0,0,0-7.46l1.34-1.49a7,7,0,0,1,0,10.44Z"/><path d="M8.4,21.8a11,11,0,0,1,0-17.6L9.6,5.8a9,9,0,0,0,0,14.4Z"/><path d="M23.6,21.8l-1.2-1.6a9,9,0,0,0,0-14.4l1.2-1.6a11,11,0,0,1,0,17.6Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M8,14c-3.3,0-6-2.7-6-6s2.7-6,6-6s6,2.7,6,6S11.3,14,8,14z"/><circle cx="8" cy="11.8" r=".8"/><path d="M8.5,4H7.8C6.5,4,5.5,5,5.5,6.2c0,0,0,0,0,0v0.2h1V6.2C6.5,5.6,7.1,5,7.8,5h0.8c0.7,0,1.2,0.6,1.2,1.2S9.2,7.5,8.5,7.5h-1	v2.2h1V8.5c1.2,0,2.2-1,2.2-2.2S9.7,4,8.5,4z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 32 32"><path d="M16.6123,2.2138a1.01,1.01,0,0,0-1.2427,0L1,13.4194l1.2427,1.5717L4,13.6209V26a2.0041,2.0041,0,0,0,2,2H26a2.0037,2.0037,0,0,0,2-2V13.63L29.7573,15,31,13.4282ZM18,26H14V18h4Zm2,0V18a2.0023,2.0023,0,0,0-2-2H14a2.002,2.002,0,0,0-2,2v8H6V12.0615l10-7.79,10,7.8005V26Z"/></symbol>
+  <symbol id="i-network" viewBox="0 0 32 32"><circle cx="21" cy="26" r="2"/><circle cx="21" cy="6" r="2"/><circle cx="4" cy="16" r="2"/><path d="M28,12a3.9962,3.9962,0,0,0-3.8579,3H19.8579a3.9655,3.9655,0,0,0-5.4914-2.6426L11.19,8.3872A3.9626,3.9626,0,0,0,12,6a4,4,0,1,0-4,4,3.96,3.96,0,0,0,1.6338-.3574l3.176,3.97a3.9239,3.9239,0,0,0,0,4.7744l-3.1758,3.97A3.96,3.96,0,0,0,8,22a4,4,0,1,0,4,4,3.9624,3.9624,0,0,0-.81-2.3872l3.1758-3.97A3.9658,3.9658,0,0,0,19.8579,17h4.2842A3.9934,3.9934,0,1,0,28,12ZM6,6A2,2,0,1,1,8,8,2.0023,2.0023,0,0,1,6,6ZM8,28a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,8,28Zm8-10a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,16,18Zm12,0a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,28,18Z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 32 32"><path d="M12,29a1,1,0,0,1-.92-.62L6.33,17H2V15H7a1,1,0,0,1,.92.62L12,25.28,20.06,3.65A1,1,0,0,1,21,3a1,1,0,0,1,.93.68L25.72,15H30v2H25a1,1,0,0,1-.95-.68L21,7,12.94,28.35A1,1,0,0,1,12,29Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><path d="M15,14.3L10.7,10c1.9-2.3,1.6-5.8-0.7-7.7S4.2,0.7,2.3,3S0.7,8.8,3,10.7c2,1.7,5,1.7,7,0l4.3,4.3L15,14.3z M2,6.5	C2,4,4,2,6.5,2S11,4,11,6.5S9,11,6.5,11S2,9,2,6.5z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 32 32"><path d="M18,28H14a2,2,0,0,1-2-2V18.41L4.59,11A2,2,0,0,1,4,9.59V6A2,2,0,0,1,6,4H26a2,2,0,0,1,2,2V9.59A2,2,0,0,1,27.41,11L20,18.41V26A2,2,0,0,1,18,28ZM6,6V9.59l8,8V26h4V17.59l8-8V6Z"/></symbol>
+  <symbol id="i-renew" viewBox="0 0 32 32"><path d="M12,10H6.78A11,11,0,0,1,27,16h2A13,13,0,0,0,6,7.68V4H4v8h8Z"/><path d="M20,22h5.22A11,11,0,0,1,5,16H3a13,13,0,0,0,23,8.32V28h2V20H20Z"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 16 16"><path d="M8 11 3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"/></symbol>
+  <symbol id="i-overflow" viewBox="0 0 32 32"><circle cx="16" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="16" cy="24" r="2"/></symbol>
+  <symbol id="i-caret-left" viewBox="0 0 32 32"><path d="M20 24 10 16 20 8z"/></symbol>
+  <symbol id="i-caret-right" viewBox="0 0 32 32"><path d="M12 8 22 16 12 24z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8c0,3.9,3.1,7,7,7s7-3.1,7-7C15,4.1,11.9,1,8,1z M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z"/><path d="M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z" data-icon-path="inner-path" opacity="0"/></symbol>
+  <symbol id="i-pending" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2ZM8,18a2,2,0,1,1,2-2A2,2,0,0,1,8,18Zm8,0a2,2,0,1,1,2-2A2,2,0,0,1,16,18Zm8,0a2,2,0,1,1,2-2A2,2,0,0,1,24,18Z"/><path fill="none" d="M10,16a2,2,0,1,1-2-2A2,2,0,0,1,10,16Zm6-2a2,2,0,1,0,2,2A2,2,0,0,0,16,14Zm8,0a2,2,0,1,0,2,2A2,2,0,0,0,24,14Z" data-icon-path="inner-path"/></symbol>
+  <symbol id="i-disabled" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M10.7,11.5L4.5,5.3l0.8-0.8l6.2,6.2L10.7,11.5z"/><path fill="none" d="M10.7,11.5L4.5,5.3l0.8-0.8l6.2,6.2L10.7,11.5z" data-icon-path="inner-path" opacity="0"/></symbol>
+  <symbol id="i-check-outline" viewBox="0 0 32 32"><path d="M14 21.414 9 16.413 10.413 15 14 18.586 21.585 11 23 12.415 14 21.414z"/><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 32 32"><path fill="#000" d="M16,26a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,26Zm-1.125-5h2.25V12h-2.25Z" data-icon-path="inner-path"/><path d="M16.002,6.1714h-.004L4.6487,27.9966,4.6506,28H27.3494l.0019-.0034ZM14.875,12h2.25v9h-2.25ZM16,26a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,26Z"/><path d="M29,30H3a1,1,0,0,1-.8872-1.4614l13-25a1,1,0,0,1,1.7744,0l13,25A1,1,0,0,1,29,30ZM4.6507,28H27.3493l.002-.0033L16.002,6.1714h-.004L4.6487,27.9967Z"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 32 32"><path d="M19,21v-2h1v-7h-1v-2h4v2h-1v7h1v2h-4Z"/><path d="M15.5005,21h2l-3.5005-11h-3l-3.4966,11h1.9988l.6018-2h4.7781l.6184,2ZM10.7058,17l1.6284-5.4111.2559-.0024,1.6736,5.4136h-3.5579Z"/><path d="M32,32H0V0h32v32ZM2,30h28V2H2v28Z"/></symbol>
+  <!-- not in Carbon: drawn to match, 2px strokes like Carbon -->
+  <symbol id="i-cycle" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M7.73 9.54A10.5 10.5 0 0 1 26.46 16.92"/><path d="M5.66 17.82A10.5 10.5 0 0 0 22.02 24.6"/><circle cx="6.48" cy="11.56" r="2.4"/><circle cx="23.8" cy="23.03" r="2.4"/></g></symbol>
+  <symbol id="i-table-settings" viewBox="0 0 32 32"><g transform="scale(.72)"><path d="M27,16.76c0-.25,0-.5,0-.76s0-.51,0-.77l1.92-1.68A2,2,0,0,0,29.3,11L26.94,7a2,2,0,0,0-1.73-1,2,2,0,0,0-.64.1l-2.43.82a11.35,11.35,0,0,0-1.31-.75l-.51-2.52a2,2,0,0,0-2-1.61H13.64a2,2,0,0,0-2,1.61l-.51,2.52a11.48,11.48,0,0,0-1.32.75L7.43,6.06A2,2,0,0,0,6.79,6,2,2,0,0,0,5.06,7L2.7,11a2,2,0,0,0,.41,2.51L5,15.24c0,.25,0,.5,0,.76s0,.51,0,.77L3.11,18.45A2,2,0,0,0,2.7,21L5.06,25a2,2,0,0,0,1.73,1,2,2,0,0,0,.64-.1l2.43-.82a11.35,11.35,0,0,0,1.31.75l.51,2.52a2,2,0,0,0,2,1.61h4.72a2,2,0,0,0,2-1.61l.51-2.52a11.48,11.48,0,0,0,1.32-.75l2.42.82a2,2,0,0,0,.64.1,2,2,0,0,0,1.73-1L29.3,21a2,2,0,0,0-.41-2.51ZM25.21,24l-3.43-1.16a8.86,8.86,0,0,1-2.71,1.57L18.36,28H13.64l-.71-3.55a9.36,9.36,0,0,1-2.7-1.57L6.79,24,4.43,20l2.72-2.4a8.9,8.9,0,0,1,0-3.13L4.43,12,6.79,8l3.43,1.16a8.86,8.86,0,0,1,2.71-1.57L13.64,4h4.72l.71,3.55a9.36,9.36,0,0,1,2.7,1.57L25.21,8,27.57,12l-2.72,2.4a8.9,8.9,0,0,1,0,3.13L27.57,20Z"/><path d="M16,22a6,6,0,1,1,6-6A5.94,5.94,0,0,1,16,22Zm0-10a3.91,3.91,0,0,0-4,4,3.91,3.91,0,0,0,4,4,3.91,3.91,0,0,0,4-4A3.91,3.91,0,0,0,16,12Z"/></g><path d="M20 20h10v2H20zM20 24h10v2H20zM20 28h10v2H20z"/></symbol>
+</svg>
+
+<main class="review">
+  <h1 class="review__title">AI Framework for IBM z/OS: To-be screens, live in Carbon dark (Gray 100)</h1>
+  <p class="review__note">For review before they replace the section 1 screenshots. Each plays when it scrolls into view and pauses when it's off screen.</p>
+
+  <!-- ============ Workload Management ============ -->
+  <section class="shot shot--wlm">
+    <div class="shot__head">
+      <h2 class="shot__name">Workload Management: Batch Initiator Management</h2>
+      <div class="controls">
+        <button type="button" data-replay>Replay</button>
+        <button type="button" data-compare aria-pressed="false">Compare to screenshot</button>
+      </div>
+    </div>
+    <div class="viewport viewport--wlm">
+      <div class="app app--wlm stage" role="img" aria-label="Workload Management screen in dark theme: AI training running for five batch service classes, with performance results and AI modes">
+        <header class="hdr a">
+          <span class="hdr__name">AI Framework for IBM z/OS</span>
+          <div class="hdr__actions">
+            <span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span>
+            <span class="hdr__btn"><svg class="icon"><use href="#i-signal"/></svg></span>
+            <span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span>
+          </div>
+        </header>
+        <nav class="rail a">
+          <span class="rail__item"><svg class="icon"><use href="#i-home"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item"><svg class="icon"><use href="#i-network"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item"><svg class="icon"><use href="#i-cycle"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item rail__item--active"><svg class="icon"><use href="#i-activity"/></svg></span>
+        </nav>
+
+        <div class="main">
+          <section class="panel a" style="--d:.15s">
+            <div class="prow prow--crumb">z/OS Workload Management</div>
+            <div class="prow prow--title">
+              <h3 class="title"><svg class="icon"><use href="#i-activity"/></svg>Batch Initiator Management</h3>
+              <p class="desc">Predict workload spikes and proactively adjust the number of batch initiators to meet demand.</p>
+            </div>
+          </section>
+
+          <section class="panel a" style="--d:.3s">
+            <div class="prow prow--crumb"><a href="#" tabindex="-1">Sysplex</a><span class="crumb-sep">/</span>System</div>
+            <dl class="prow info" style="margin:0">
+              <div class="a fade" style="--d:.5s"><dt>Name</dt><dd>PLEX1.SYA (local)</dd></div>
+              <div class="a fade" style="--d:.58s"><dt>AI status</dt><dd><span class="tag tag--green">Active</span></dd></div>
+              <div class="a fade" style="--d:.66s"><dt>Last trained</dt><dd>May 10, 2025, 02:15 PM</dd></div>
+            </dl>
+            <div class="toolbar a fade" style="--d:.6s">
+              <span class="search"><svg class="icon"><use href="#i-search"/></svg>Search components</span>
+              <span class="tools">
+                <span class="tool"><svg class="icon"><use href="#i-filter"/></svg></span>
+                <span class="tool"><svg class="icon"><use href="#i-renew"/></svg></span>
+                <span class="btn-train">Train<svg class="icon"><use href="#i-ai"/></svg></span>
+              </span>
+            </div>
+            <div class="table">
+              <div class="tr thead a fade" style="--d:.7s">
+                <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                <span class="td">Service class (batch work)</span>
+                <span class="td">Training status</span>
+                <span class="td">Performance metrics</span>
+                <span class="td">AI mode</span>
+              </div>
+              <div class="tbody" style="position:relative">
+                <span class="ai-col"></span>
+                <div class="tr a" style="--d:0.8s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">PAYROLL</span>
+                  <span class="td td--status"><svg class="spinner" viewBox="0 0 16 16" aria-hidden="true"><circle class="track" cx="8" cy="8" r="6.5"/><circle class="arc" cx="8" cy="8" r="6.5"/></svg>Training</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:0.87s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">PAYMENTS</span>
+                  <span class="td td--status"><svg class="spinner" viewBox="0 0 16 16" aria-hidden="true"><circle class="track" cx="8" cy="8" r="6.5"/><circle class="arc" cx="8" cy="8" r="6.5"/></svg>Training</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-info pop"><use href="#i-pending"/></svg>Simulating</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:0.94s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">BILLING</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.01s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">CICS-ONLINE</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.08s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">DB2-OLTP</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.15s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">PAYROLL</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.22s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">PAYMENTS</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-info pop"><use href="#i-pending"/></svg>Simulating</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.29s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">BILLING</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.36s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">CICS-ONLINE</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.43s">
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td">DB2-OLTP</span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Trained</span>
+                  <span class="td"><a href="#" tabindex="-1">Review results</a></span>
+                  <span class="td td--mode"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+              </div>
+              <div class="pager a fade" style="--d:1.5s">
+                <span style="left:16px">Items per page:</span>
+                <span style="left:128px">10</span>
+                <svg class="icon" style="left:154px"><use href="#i-chevron-down"/></svg>
+                <span class="vr" style="left:187px"></span>
+                <span style="left:202px">1–10 of 10 items</span>
+                <span class="vr" style="left:1019px"></span>
+                <span style="left:1035px">1</span>
+                <svg class="icon" style="left:1053px"><use href="#i-chevron-down"/></svg>
+                <span style="left:1077px">of 1 page</span>
+                <span class="vr" style="left:1155px"></span>
+                <span class="pbtn" style="left:1156px"><svg class="icon" style="position:static"><use href="#i-caret-left"/></svg></span>
+                <span class="vr" style="left:1204px"></span>
+                <span class="pbtn" style="left:1205px"><svg class="icon" style="position:static"><use href="#i-caret-right"/></svg></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="ref"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Language Environment ============ -->
+  <section class="shot shot--le">
+    <div class="shot__head">
+      <h2 class="shot__name">Language Environment: Batch Autotuning</h2>
+      <div class="controls">
+        <button type="button" data-replay>Replay</button>
+        <button type="button" data-compare aria-pressed="false">Compare to screenshot</button>
+      </div>
+    </div>
+    <div class="viewport viewport--le">
+      <div class="app app--le stage" role="img" aria-label="Language Environment screen in dark theme: five job sets with autotuning status, AI recommendations, CPU time and performance flags">
+        <header class="hdr a">
+          <span class="hdr__name">AI Framework for IBM z/OS</span>
+          <div class="hdr__actions">
+            <span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span>
+            <span class="hdr__btn"><svg class="icon"><use href="#i-signal"/></svg></span>
+            <span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span>
+          </div>
+        </header>
+        <nav class="rail a">
+          <span class="rail__item"><svg class="icon"><use href="#i-home"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item"><svg class="icon"><use href="#i-network"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item rail__item--active"><svg class="icon"><use href="#i-cycle"/></svg></span>
+          <span class="rail__rule"></span>
+          <span class="rail__item"><svg class="icon"><use href="#i-activity"/></svg></span>
+        </nav>
+
+        <div class="main">
+          <section class="panel a" style="--d:.15s">
+            <div class="prow prow--crumb">z/OS Language Environment</div>
+            <div class="prow prow--title">
+              <h3 class="title"><svg class="icon"><use href="#i-cycle"/></svg>Batch Autotuning</h3>
+              <p class="desc">Improve job set performance and storage allocation by automatically tuning heap storage.</p>
+            </div>
+            <div class="prow prow--accordion"><svg class="icon"><use href="#i-chevron-down"/></svg>Performance metrics</div>
+          </section>
+
+          <section class="panel a" style="--d:.3s">
+            <div class="prow prow--crumb">Job sets<span class="crumb-sep">/</span></div>
+            <dl class="prow info" style="margin:0">
+              <div class="a fade" style="--d:.5s"><dt>Autotune-all mode</dt><dd><svg class="icon st-off"><use href="#i-disabled"/></svg>Off</dd></div>
+              <div class="a fade" style="--d:.58s"><dt>Enabled job sets</dt><dd>3/100</dd></div>
+              <div class="a fade" style="--d:.66s"><dt>Last learning application</dt><dd>Nov 05, 2025, 02:15 PM</dd></div>
+            </dl>
+            <div class="toolbar a fade" style="--d:.6s">
+              <span class="tools">
+                <span class="tool"><svg class="icon"><use href="#i-search"/></svg></span>
+                <span class="tool"><svg class="icon"><use href="#i-filter"/></svg></span>
+                <span class="tool"><svg class="icon"><use href="#i-table-settings"/></svg></span>
+                <span class="btn-train">Train<svg class="icon"><use href="#i-ai"/></svg></span>
+              </span>
+            </div>
+            <div class="table">
+              <div class="tr thead a fade" style="--d:.7s">
+                <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                <span class="td">Job sets</span>
+                <span class="td">Opportunity</span>
+                <span class="td">Autotuning status</span>
+                <span class="td">Recommendations</span>
+                <span class="td">CPU time</span>
+                <span class="td">Performance flags</span>
+              </div>
+              <div class="tbody" style="position:relative">
+                <span class="ai-col"></span>
+                <div class="tr a" style="--d:0.8s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">CLMPRC01</a></span>
+                  <span class="td"><span class="tag tag--green">High</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">23 applied</span>
+                  <span class="td">70s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:0.87s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">POLICY01</a></span>
+                  <span class="td"><span class="tag tag--green">High</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">30 applied</span>
+                  <span class="td">50s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:0.94s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">BILLRUN1</a></span>
+                  <span class="td"><span class="tag tag--blue">Medium</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">20 applied</span>
+                  <span class="td">30s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.01s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">PAYPROC1</a></span>
+                  <span class="td"><span class="tag tag--blue">Medium</span></span>
+                  <span class="td td--status"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="td">21 available</span>
+                  <span class="td">20s</span>
+                  <span class="td td--flags"><svg class="icon st-warn"><use href="#i-warning"/></svg>3</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.08s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">CUSTUPD1</a></span>
+                  <span class="td"><span class="tag tag--gray">Low</span></span>
+                  <span class="td td--status"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="td">23 available</span>
+                  <span class="td">20s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.15s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">CLMPRC01</a></span>
+                  <span class="td"><span class="tag tag--green">High</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">23 applied</span>
+                  <span class="td">70s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.22s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">POLICY01</a></span>
+                  <span class="td"><span class="tag tag--green">High</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">30 applied</span>
+                  <span class="td">50s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.29s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">BILLRUN1</a></span>
+                  <span class="td"><span class="tag tag--blue">Medium</span></span>
+                  <span class="td td--status"><svg class="icon st-ok pop"><use href="#i-check"/></svg>Enabled</span>
+                  <span class="td">20 applied</span>
+                  <span class="td">30s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.36s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">PAYPROC1</a></span>
+                  <span class="td"><span class="tag tag--blue">Medium</span></span>
+                  <span class="td td--status"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="td">21 available</span>
+                  <span class="td">20s</span>
+                  <span class="td td--flags"><svg class="icon st-warn"><use href="#i-warning"/></svg>3</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+                <div class="tr a" style="--d:1.43s">
+                  <span class="td td--expand"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+                  <span class="td td--check td--flush"><span class="checkbox"></span></span>
+                  <span class="td"><a href="#" tabindex="-1">CUSTUPD1</a></span>
+                  <span class="td"><span class="tag tag--gray">Low</span></span>
+                  <span class="td td--status"><svg class="icon st-off pop"><use href="#i-disabled"/></svg>Disabled</span>
+                  <span class="td">23 available</span>
+                  <span class="td">20s</span>
+                  <span class="td td--flags"><svg class="icon st-flag"><use href="#i-check-outline"/></svg>0</span>
+                  <span class="overflow"><svg class="icon"><use href="#i-overflow"/></svg></span>
+                </div>
+              </div>
+              <div class="pager a fade" style="--d:1.5s">
+                <span style="left:16px">Items per page:</span>
+                <span style="left:129px">10</span>
+                <svg class="icon" style="left:154px"><use href="#i-chevron-down"/></svg>
+                <span class="vr" style="left:187px"></span>
+                <span style="left:202px">10 of 100 items</span>
+                <span class="vr" style="left:1006px"></span>
+                <span style="left:1021px">1</span>
+                <svg class="icon" style="left:1038px"><use href="#i-chevron-down"/></svg>
+                <span style="left:1063px">of 10 pages</span>
+                <span class="vr" style="left:1156px"></span>
+                <span class="pbtn" style="left:1157px"><svg class="icon" style="position:static"><use href="#i-caret-left"/></svg></span>
+                <span class="vr" style="left:1204px"></span>
+                <span class="pbtn" style="left:1205px"><svg class="icon" style="position:static"><use href="#i-caret-right"/></svg></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="ref"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var still = /[?&]still\b/.test(location.search);
+  if (!still) document.documentElement.classList.add('js');
+
+  document.querySelectorAll('.shot').forEach(function (shot) {
+    var viewport = shot.querySelector('.viewport');
+    var stage = shot.querySelector('.stage');
+
+    function fit() { stage.style.setProperty('--s', viewport.clientWidth / 1333); }
+    fit();
+    new ResizeObserver(fit).observe(viewport);
+
+    function play() {
+      stage.classList.remove('play');
+      void stage.offsetWidth;
+      stage.classList.add('play');
+    }
+
+    var replay = shot.querySelector('[data-replay]');
+    var compare = shot.querySelector('[data-compare]');
+    replay.addEventListener('click', play);
+    compare.addEventListener('click', function () {
+      compare.setAttribute('aria-pressed', stage.classList.toggle('comparing'));
+    });
+
+    if (still) return;
+    var played = false;
+    var steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+      new IntersectionObserver(function (entries) {
+        var e = entries[0];
+        // Freeze every animation while the screen is out of view.
+        stage.classList.toggle('paused', !e.isIntersecting);
+        // Play the intro once the reader has scrolled to it: 60% in view,
+        // or (on short windows) filling 60% of the window.
+        var winH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+        if (!played && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= winH * 0.6)) {
+          played = true; play();
+        }
+      }, { threshold: steps }).observe(viewport);
+    });
+  });
+})();
+</script>
+</body>
+</html>

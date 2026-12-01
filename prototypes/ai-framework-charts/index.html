@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: AI Framework for IBM z/OS, section 2 charts (dark)</title>
+<meta name="robots" content="noindex">
+<script>
+  // ?embed=sim or ?embed=perf shows just that screen (for a case study iframe)
+  (function () {
+    var m = /[?&]embed=(\w+)/.exec(location.search);
+    if (m) { document.documentElement.classList.add('embed'); document.documentElement.dataset.screen = m[1]; }
+  })();
+</script>
+<style>
+/* ------------------------------------------------------------------
+   Section 2's two chart modals rebuilt live in Carbon's darkest
+   (Gray 100) theme. Each app is drawn at its real size (1333px wide,
+   the screenshots were 1.8x) and scaled to fit its frame. Chart data
+   is traced from the original screenshots (the Simulation lines are
+   generated: spiky, realistic initiator counts). Intro plays once when the
+   screen is mostly in view; every animation pauses off screen.
+   ------------------------------------------------------------------ */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 300; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexMono-Light-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2"); }
+
+@property --n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+
+:root {
+  /* IBM Design Language palette */
+  --gray-10: #f4f4f4;  --gray-20: #e0e0e0;  --gray-30: #c6c6c6;  --gray-50: #8d8d8d;
+  --gray-60: #6f6f6f;  --gray-70: #525252;  --gray-80: #393939;  --gray-90: #262626;  --gray-100: #161616;
+  --blue-20: #d0e2ff;  --blue-40: #78a9ff;  --blue-50: #4589ff;  --blue-60: #0f62fe;  --blue-70: #0043ce;
+  --cyan-40: #33b1ff;  --purple-30: #d4bbff;  --purple-40: #be95ff;  --purple-50: #a56eff;  --purple-60: #8a3ffc;
+  --green-30: #a7f0ba; --green-70: #0e6027;
+  --green-40: #42be65; --red-50: #fa4d56;
+
+  /* Carbon g100 roles */
+  --bg: var(--gray-100);
+  --layer: var(--gray-90);            /* modal */
+  --field: var(--gray-80);            /* inputs inside the modal */
+  --field-line: var(--gray-60);
+  --border: var(--gray-80);
+  --grid: var(--gray-80);             /* chart gridlines */
+  --axis: var(--gray-50);
+  --text: var(--gray-10);
+  --text-2: var(--gray-30);
+  --placeholder: var(--gray-50);
+  --link: var(--blue-40);
+
+  --ease-in: cubic-bezier(0, 0, .3, 1);
+  --ease-pop: cubic-bezier(.3, 1.4, .5, 1);
+  --ease-std: cubic-bezier(.2, 0, .38, .9);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 40px 24px 64px; }
+
+/* ---------- review page ---------- */
+.review { max-width: 1040px; margin: 0 auto; }
+.review__title { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.review__note { margin: 0 0 32px; font-size: 14px; color: #444; }
+.shot + .shot { margin-top: 48px; }
+.shot__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 12px; }
+.shot__name { margin: 0; font-size: 14px; font-weight: 700; }
+.controls { display: flex; gap: 8px; flex-shrink: 0; }
+.controls button {
+  font: inherit; font-size: 14px; background: #fff; color: #000;
+  border: 1px solid #000; border-radius: 0; padding: 6px 12px; cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.controls button:hover, .controls button[aria-pressed="true"] { background: #1f3fd8; color: #fff; }
+.controls button:focus-visible { outline: 2px solid #1f3fd8; outline-offset: 2px; }
+
+.viewport { position: relative; overflow: hidden; background: var(--bg); }
+.viewport--sim  { aspect-ratio: 1333 / 888; }
+.viewport--perf { aspect-ratio: 1333 / 843; }
+.viewport--trust { aspect-ratio: 1333 / 833; }
+
+.embed, .embed body { overflow: hidden; background: transparent; }
+.embed body { padding: 0; }
+.embed .review { max-width: none; }
+.embed .review__title, .embed .review__note, .embed .shot__head { display: none; }
+.embed[data-screen] .shot { display: none; }
+.embed[data-screen="sim"] .shot--sim, .embed[data-screen="perf"] .shot--perf, .embed[data-screen="trust"] .shot--trust { display: block; }
+.embed .shot + .shot { margin-top: 0; }
+
+/* ---------- the app, drawn at 1x ---------- */
+.app {
+  position: absolute; top: 0; left: 0; width: 1333px;
+  transform-origin: 0 0; transform: scale(var(--s, 1));
+  background: var(--bg); color: var(--text);
+  font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 18px; letter-spacing: .16px;
+  overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+.app--sim  { height: 888px; }
+.app--perf { height: 843px; }
+.app--trust { height: 833px; }
+.icon { display: block; width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+.abs { position: absolute; }
+
+/* the page behind the modal */
+.hdr {
+  position: absolute; top: 0; left: 0; right: 0; height: 48px;
+  display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.hdr__name { position: relative; top: 1px; padding-left: 16px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .26px; }
+.hdr__actions { margin-left: auto; display: flex; }
+.hdr__btn { width: 48px; height: 47px; display: grid; place-items: center; }
+.hdr__btn .icon { width: 20px; height: 20px; }
+.rail { position: absolute; top: 48px; left: 0; bottom: 0; width: 49px; background: var(--bg); border-right: 1px solid var(--border); padding-top: 17px; }
+.rail__item { position: relative; height: 32px; display: grid; place-items: center; color: var(--gray-20); }
+.rail__item--active { background: var(--layer); color: var(--text); }
+.rail__item--active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--blue-60); }
+.rail__rule { display: block; width: 16px; height: 1px; margin: 8px auto 8px 16px; background: var(--border); }
+.page-panel { position: absolute; left: 65px; right: 16px; background: var(--layer); }
+.overlay { position: absolute; inset: 0; background: rgb(0 0 0 / .6); }
+
+/* modal */
+.modal { position: absolute; background: var(--layer); }
+.app--sim  .modal { left: 65px;  top: 62px; width: 1204px; height: 900px; }
+.app--perf .modal { left: 74px;  top: 65px; width: 1203px; height: 860px; }
+.app--trust .modal { left: 65px; top: 70px; width: 1203px; height: 763px; }
+.modal__close { position: absolute; width: 48px; height: 48px; display: grid; place-items: center; }
+.modal__close .icon { width: 20px; height: 20px; }
+.m-label { font-size: 12px; line-height: 16px; letter-spacing: .32px; color: var(--text-2); }
+.m-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+.m-desc { margin: 0; letter-spacing: .28px; }
+.m-desc a { color: var(--link); text-decoration: none; }
+.hr { position: absolute; height: 1px; background: var(--border); }
+.vr { position: absolute; width: 1px; background: var(--border); }
+
+/* simulation form */
+.f-head { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; }
+.field {
+  position: absolute; height: 40px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; background: var(--field); border-bottom: 1px solid var(--field-line);
+}
+.field--split { padding: 0; }
+.field--split > span { height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.field--split > span + span { border-left: 1px solid var(--border); }
+.ph { color: var(--placeholder); }
+.btn { position: absolute; height: 64px; padding: 14px 16px; font-size: 14px; }
+.btn--secondary { background: var(--gray-60); }
+.btn--primary { background: var(--blue-60); }
+
+/* charts */
+.chart { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.chart text { fill: var(--text-2); font-size: 12px; letter-spacing: .32px; font-family: inherit; }
+.chart .axis-title { fill: var(--text); font-weight: 600; }
+.chart .grid line { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.lines { position: absolute; left: 414px; top: 236px; width: 823px; height: 436px; }
+.lines svg { display: block; overflow: visible; }
+.line-actual { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.line-pred { fill: none; stroke: var(--blue-50); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.line-pred-glow { fill: none; stroke: var(--blue-50); stroke-width: 4; opacity: .3; filter: blur(4px); }
+.legend-sq { width: 12px; height: 12px; }
+
+/* performance tiles */
+.kpi { position: absolute; top: 103px; height: 132px; }
+.kpi__label { position: absolute; top: 24px; }
+.kpi__value { position: absolute; top: 43px; display: flex; align-items: center; gap: 8px; font-family: "IBM Plex Mono", monospace; font-weight: 300; font-size: 30px; line-height: 40px; letter-spacing: 0; }
+.kpi__tri { width: 14px; height: 12px; }
+.tri-down { fill: var(--green-40); }
+.tri-up { fill: var(--red-50); }
+.kpi__tags { position: absolute; top: 91px; display: flex; align-items: center; gap: 8px; }
+.tag {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 9px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px; line-height: 16px; letter-spacing: .32px;
+}
+.tag--gray { background: var(--gray-70); color: var(--gray-20); }
+.tag--green { background: var(--green-70); color: var(--green-30); }
+.count { --n: var(--to); counter-reset: n var(--n); }
+.count::after { content: counter(n); }
+
+.tb-label { color: var(--text-2); }
+.switcher { position: absolute; left: 1105px; top: 268px; width: 64px; height: 32px; display: flex; border: 1px solid var(--gray-10); }
+.switcher span { width: 50%; display: grid; place-items: center; }
+.switcher .on { background: var(--gray-10); color: var(--gray-100); }
+.period { fill: url(#period-fill); }
+.period-glow { fill: url(#period-glow); }
+.dot { fill: rgb(190 149 255 / .9); stroke: var(--purple-30); stroke-width: 1.5; }
+
+/* Job set details (Trust before automation): static, only the AI glow moves */
+.t-big { margin: 0; font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
+.t-h { margin: 0; font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+.t-val { display: flex; align-items: center; gap: 4px; min-height: 20px; line-height: 20px; }
+.tag--sans { font-family: inherit; font-size: 12px; }
+.tag--green { background: var(--green-70); color: var(--green-30); }
+.tag--blue  { background: var(--blue-70);  color: var(--blue-20); }
+.st-off  { color: var(--gray-50); }
+.st-warn { color: #f1c21b; }
+.st-flag { color: var(--blue-40); }
+.ttable {
+  position: absolute; left: 0; right: 0; top: 376px; bottom: 0; padding-bottom: 60px;   /* last row clears the action bar */
+  overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--gray-70) transparent;
+}
+.ttr { position: relative; display: grid; grid-template-columns: 49px 102px 210px 211px 210px 211px 1fr; align-items: center; height: 49px; }
+.trow .ttr { cursor: pointer; transition: background-color 110ms var(--ease-std); }
+.trow .ttr:hover { background: #333333; }                 /* Carbon layer-hover-01, g100 */
+.trow .ttr:focus-visible { outline: 2px solid var(--gray-10); outline-offset: -2px; }
+/* one line under each row; inset under an open row so it reads as part of it */
+.trow .ttr::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border); }
+.trow.is-open .ttr::after { left: 48px; }
+.chev { transition: transform 240ms var(--ease-std); }
+.trow.is-open .chev { transform: rotate(180deg); }
+.rec-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms var(--ease-std); }
+.trow.is-open .rec-wrap { grid-template-rows: 1fr; }
+.rec-clip { min-height: 0; overflow: hidden; }
+.trow:not(.is-open) .rec__glow { animation-play-state: paused; }
+.ttr > span { padding-left: 16px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ttr > span:first-child { padding-left: 0; justify-content: center; }
+.ttr--head { position: sticky; top: 0; z-index: 2; height: 49px; background: var(--gray-80); font-weight: 600; }
+.rec { position: relative; height: 91px; border-bottom: 1px solid var(--border); }
+.rec__base, .rec__glow { position: absolute; inset: 0; pointer-events: none; }
+.rec__base { background: linear-gradient(180deg, rgb(69 137 255 / 0), rgb(69 137 255 / .1)); }
+.rec__glow { background: linear-gradient(180deg, rgb(69 137 255 / 0) 15%, rgb(69 137 255 / .26)); will-change: opacity;
+  animation: pulse 4s ease-in-out infinite; }
+.rec__item { position: absolute; top: 22px; }
+.rec__item .m-label { display: flex; align-items: center; gap: 4px; }
+.rec__tags { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.tfoot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 60px; display: flex; }
+.tfoot > span { display: flex; align-items: center; padding: 0 16px; font-size: 14px; }
+.tfoot .ghost { flex: 1; padding-left: 33px; background: var(--gray-80); color: var(--link); }
+.tfoot .sec { width: 236px; background: var(--gray-60); }
+.tfoot .pri { width: 236px; background: var(--blue-60); }
+
+/* Carbon chart tooltip, dark (g100) */
+.hit { fill: transparent; pointer-events: all; cursor: default; }
+.dot { transition: stroke 110ms var(--ease-std), stroke-width 110ms var(--ease-std); }
+.dot.is-hot { stroke: var(--gray-10); stroke-width: 2; }
+.tip {
+  position: absolute; z-index: 6; min-width: 196px; pointer-events: none;
+  background: var(--gray-80); color: var(--text); font-size: 12px; line-height: 16px; letter-spacing: .32px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .3); opacity: 0; transition: opacity 110ms var(--ease-std);
+}
+.tip.is-on { opacity: 1; }
+.tip__row { position: relative; display: flex; justify-content: space-between; gap: 16px; padding: 4px 8px; }
+.tip__row + .tip__row { border-top: 1px solid var(--gray-70); }
+.tip__row--group { padding-left: 12px; }
+.tip__row--group::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--purple-40); }
+
+/* compare overlay (the original light screenshot) */
+.ref { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .2s; background: 0 0 / 100% 100% no-repeat; }
+.app--sim  .ref { background-image: url("../../images/projects/ai-framework/06-system-modal-check-results.webp"); }
+.app--perf .ref { background-image: url("../../images/projects/ai-framework/08-visualization-5.webp"); }
+.app--trust .ref { background-image: url("../../images/projects/ai-framework/07-system-landing-first-time-use.webp"); }
+.comparing .ref { opacity: .5; }
+
+/* ------------------------------------------------------------------
+   Motion. .a = part of the intro (--d = delay). The AI parts (the
+   predicted line) glows once, then stops; the enabled periods pulse.
+   .paused freezes everything while the screen is off screen.
+   ------------------------------------------------------------------ */
+@keyframes rise    { from { opacity: 0; transform: translateY(var(--y, 12px)); } }
+@keyframes fade    { from { opacity: 0; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(24px); } }
+@keyframes pop     { from { opacity: 0; transform: scale(.3); } }
+@keyframes reveal  { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }
+@keyframes growUp  { from { transform: scaleY(0); } }
+@keyframes countUp { from { --n: 0; } }
+@keyframes glowOnce { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pulse    { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+.js .stage:not(.play) .a { opacity: 0; }
+.play .a { animation: var(--k, rise) var(--t, .6s) var(--e, var(--ease-in)) var(--d, 0s) both; }
+.play .overlay { --k: fade; --t: .3s; }
+.play .modal   { --k: modalIn; --t: .5s; --d: .1s; }
+.play .fade    { --k: fade; --t: .6s; }
+.play .reveal  { --k: reveal; --t: 3.2s; --e: cubic-bezier(.45, 0, .25, 1); }
+.play .grow    { --k: growUp; --t: .9s; transform-box: fill-box; transform-origin: 50% 100%; }
+.play .pop     { --k: pop; --t: .45s; --e: var(--ease-pop); transform-box: fill-box; transform-origin: center; }
+.play .count   { animation: countUp 1.1s var(--ease-std) var(--d, 0s) both; }
+.glow { opacity: 0; }   /* the AI parts glow once, then the glow is gone */
+.play .glow    { animation: glowOnce 2.4s var(--ease-std) var(--d, 0s) both; }
+/* enabled periods: no intro, just a steady, gentle pulse (paused while off screen) */
+.period-glow { will-change: opacity; animation: pulse 4s ease-in-out infinite; }
+
+.paused, .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .stage:not(.play) .a { opacity: 1; }
+  .play .a, .play .count, .play .glow, .period-glow, .rec__glow { animation: none; }
+}
+@media (max-width: 640px) {
+  body { padding: 24px 12px 48px; }
+  .shot__head { flex-direction: column; align-items: start; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Carbon icons (@carbon/icons 11.92) -->
+  <symbol id="i-notification" viewBox="0 0 16 16"><path d="M14.4,10.1L13,8.8V6.5c0-2.6-1.9-4.7-4.5-5v-1h-1v1C5,1.8,3,3.9,3,6.5v2.3l-1.4,1.3c-0.1,0.1-0.2,0.2-0.1,0.4V12	c0,0.3,0.2,0.5,0.4,0.5c0,0,0,0,0.1,0h3.5C5.5,13.9,6.6,15,8,15s2.5-1.1,2.5-2.5H14c0.3,0,0.5-0.2,0.5-0.4c0,0,0,0,0-0.1v-1.5	C14.5,10.4,14.4,10.2,14.4,10.1z M8,14c-0.8,0-1.5-0.7-1.5-1.5h3C9.5,13.3,8.8,14,8,14z M13.5,11.5h-11v-0.8l1.3-1.4	C3.9,9.3,4,9.1,4,9V6.5c0-2.2,1.8-4,4-4s4,1.8,4,4V9c0,0.1,0.1,0.3,0.1,0.4l1.4,1.3V11.5z"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 32 32"><path d="M15 12H17V30H15z"/><path d="M11.33,18.22a7,7,0,0,1,0-10.44l1.34,1.49a5,5,0,0,0,0,7.46Z"/><path d="M20.67,18.22l-1.34-1.49a5,5,0,0,0,0-7.46l1.34-1.49a7,7,0,0,1,0,10.44Z"/><path d="M8.4,21.8a11,11,0,0,1,0-17.6L9.6,5.8a9,9,0,0,0,0,14.4Z"/><path d="M23.6,21.8l-1.2-1.6a9,9,0,0,0,0-14.4l1.2-1.6a11,11,0,0,1,0,17.6Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M8,14c-3.3,0-6-2.7-6-6s2.7-6,6-6s6,2.7,6,6S11.3,14,8,14z"/><circle cx="8" cy="11.8" r=".8"/><path d="M8.5,4H7.8C6.5,4,5.5,5,5.5,6.2c0,0,0,0,0,0v0.2h1V6.2C6.5,5.6,7.1,5,7.8,5h0.8c0.7,0,1.2,0.6,1.2,1.2S9.2,7.5,8.5,7.5h-1	v2.2h1V8.5c1.2,0,2.2-1,2.2-2.2S9.7,4,8.5,4z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 32 32"><path d="M16.6123,2.2138a1.01,1.01,0,0,0-1.2427,0L1,13.4194l1.2427,1.5717L4,13.6209V26a2.0041,2.0041,0,0,0,2,2H26a2.0037,2.0037,0,0,0,2-2V13.63L29.7573,15,31,13.4282ZM18,26H14V18h4Zm2,0V18a2.0023,2.0023,0,0,0-2-2H14a2.002,2.002,0,0,0-2,2v8H6V12.0615l10-7.79,10,7.8005V26Z"/></symbol>
+  <symbol id="i-network" viewBox="0 0 32 32"><circle cx="21" cy="26" r="2"/><circle cx="21" cy="6" r="2"/><circle cx="4" cy="16" r="2"/><path d="M28,12a3.9962,3.9962,0,0,0-3.8579,3H19.8579a3.9655,3.9655,0,0,0-5.4914-2.6426L11.19,8.3872A3.9626,3.9626,0,0,0,12,6a4,4,0,1,0-4,4,3.96,3.96,0,0,0,1.6338-.3574l3.176,3.97a3.9239,3.9239,0,0,0,0,4.7744l-3.1758,3.97A3.96,3.96,0,0,0,8,22a4,4,0,1,0,4,4,3.9624,3.9624,0,0,0-.81-2.3872l3.1758-3.97A3.9658,3.9658,0,0,0,19.8579,17h4.2842A3.9934,3.9934,0,1,0,28,12ZM6,6A2,2,0,1,1,8,8,2.0023,2.0023,0,0,1,6,6ZM8,28a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,8,28Zm8-10a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,16,18Zm12,0a2,2,0,1,1,2-2A2.0023,2.0023,0,0,1,28,18Z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 32 32"><path d="M12,29a1,1,0,0,1-.92-.62L6.33,17H2V15H7a1,1,0,0,1,.92.62L12,25.28,20.06,3.65A1,1,0,0,1,21,3a1,1,0,0,1,.93.68L25.72,15H30v2H25a1,1,0,0,1-.95-.68L21,7,12.94,28.35A1,1,0,0,1,12,29Z"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 16 16"><path d="M8 11 3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"/></symbol>
+  <symbol id="i-overflow" viewBox="0 0 32 32"><circle cx="16" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="16" cy="24" r="2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 32 32"><path d="M17.4141 16 24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 32 32"><path d="M26,4h-4V2h-2v2h-8V2h-2v2H6C4.9,4,4,4.9,4,6v20c0,1.1,0.9,2,2,2h20c1.1,0,2-0.9,2-2V6C28,4.9,27.1,4,26,4z M26,26H6V12h20	V26z M26,10H6V6h4v2h2V6h8v2h2V6h4V10z"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 32 32"><path d="M20 2 20 4 26.586 4 18 12.582 19.414 14 28 5.414 28 12 30 12 30 2 20 2z"/><path d="M14 19.416 12.592 18 4 26.586 4 20 2 20 2 30 12 30 12 28 5.414 28 14 19.416z"/></symbol>
+  <symbol id="i-scatter" viewBox="0 0 32 32"><path d="M30,30H4a2,2,0,0,1-2-2V2H4V28H30Z"/><circle cx="10" cy="22" r="2"/><circle cx="14" cy="15" r="2"/><circle cx="22" cy="15" r="2"/><circle cx="26" cy="6" r="2"/><circle cx="14" cy="8" r="2"/></symbol>
+  <symbol id="i-table" viewBox="0 0 32 32"><path d="M29,5a2,2,0,0,0-2-2H5A2,2,0,0,0,3,5V27a2,2,0,0,0,2,2H27a2,2,0,0,0,2-2ZM27,5V9H5V5Zm0,22H5V23H27Zm0-6H5V17H27Zm0-6H5V11H27Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><path d="M15,14.3L10.7,10c1.9-2.3,1.6-5.8-0.7-7.7S4.2,0.7,2.3,3S0.7,8.8,3,10.7c2,1.7,5,1.7,7,0l4.3,4.3L15,14.3z M2,6.5	C2,4,4,2,6.5,2S11,4,11,6.5S9,11,6.5,11S2,9,2,6.5z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 32 32"><path d="M26,24v4H6V24H4v4H4a2,2,0,0,0,2,2H26a2,2,0,0,0,2-2h0V24Z"/><path d="M26 14 24.59 12.59 17 20.17 17 2 15 2 15 20.17 7.41 12.59 6 14 16 24 26 14z"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 32 32"><path d="M16 10 26 20 24.6 21.4 16 12.8 7.4 21.4 6 20z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 32 32"><path d="M2,16H2A14,14,0,1,0,16,2,14,14,0,0,0,2,16Zm23.15,7.75L8.25,6.85a12,12,0,0,1,16.9,16.9ZM8.24,25.16A12,12,0,0,1,6.84,8.27L23.73,25.16a12,12,0,0,1-15.49,0Z"/></symbol>
+  <symbol id="i-disabled" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M10.7,11.5L4.5,5.3l0.8-0.8l6.2,6.2L10.7,11.5z"/><path fill="none" d="M10.7,11.5L4.5,5.3l0.8-0.8l6.2,6.2L10.7,11.5z" data-icon-path="inner-path" opacity="0"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 32 32"><path fill="#000" d="M16,26a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,26Zm-1.125-5h2.25V12h-2.25Z" data-icon-path="inner-path"/><path d="M16.002,6.1714h-.004L4.6487,27.9966,4.6506,28H27.3494l.0019-.0034ZM14.875,12h2.25v9h-2.25ZM16,26a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,26Z"/><path d="M29,30H3a1,1,0,0,1-.8872-1.4614l13-25a1,1,0,0,1,1.7744,0l13,25A1,1,0,0,1,29,30ZM4.6507,28H27.3493l.002-.0033L16.002,6.1714h-.004L4.6487,27.9967Z"/></symbol>
+  <symbol id="i-check-outline" viewBox="0 0 32 32"><path d="M14 21.414 9 16.413 10.413 15 14 18.586 21.585 11 23 12.415 14 21.414z"/><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/></symbol>
+  <!-- not in Carbon: drawn to match, 2px strokes like Carbon -->
+  <symbol id="i-cycle" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M7.73 9.54A10.5 10.5 0 0 1 26.46 16.92"/><path d="M5.66 17.82A10.5 10.5 0 0 0 22.02 24.6"/><circle cx="6.48" cy="11.56" r="2.4"/><circle cx="23.8" cy="23.03" r="2.4"/></g></symbol>
+</svg>
+
+<main class="review">
+  <h1 class="review__title">AI Framework for IBM z/OS: section 2 screens, live in Carbon dark (Gray 100)</h1>
+  <p class="review__note">For review before they replace the section 2 screenshots. Chart data is traced from the originals. Each plays when it scrolls into view and pauses when it's off screen.</p>
+
+  <!-- ============ Simulation mode ============ -->
+  <section class="shot shot--sim">
+    <div class="shot__head">
+      <h2 class="shot__name">Simulation mode: predicted vs. actual batch initiators</h2>
+      <div class="controls">
+        <button type="button" data-replay>Replay</button>
+        <button type="button" data-compare aria-pressed="false">Compare to screenshot</button>
+      </div>
+    </div>
+    <div class="viewport viewport--sim">
+      <div class="app app--sim stage" role="img" aria-label="Simulation mode modal in dark theme: predicted and actual batch initiators for PAYROLL across January 1 and 2, 2026, with start and end date filters">
+        <header class="hdr"><span class="hdr__name">AI Framework for IBM z/OS</span><div class="hdr__actions"><span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-signal"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span></div></header>
+        <nav class="rail"><span class="rail__item"><svg class="icon"><use href="#i-home"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-network"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-cycle"/></svg></span><span class="rail__rule"></span><span class="rail__item rail__item--active"><svg class="icon"><use href="#i-activity"/></svg></span></nav>
+        <span class="page-panel" style="top:65px; height:180px"></span>
+        <span class="page-panel" style="top:262px; height:640px"></span>
+        <div class="overlay a"></div>
+
+        <div class="modal a">
+          <!-- modal coordinates below are relative to the modal (left 65, top 62) -->
+          <span class="m-label abs" style="left:32px; top:25px">Simulation mode</span>
+          <h3 class="m-title abs" style="left:32px; top:44.5px">PLEX1.SYA / PAYROLL</h3>
+          <p class="m-desc abs" style="left:32px; top:80.5px; width:1000px">This visualization represents a single service class. To customize your view, select start and end dates and times within the last 40 days.<br>This period should include your usual peak workloads.</p>
+          <span class="modal__close" style="right:0; top:0"><svg class="icon"><use href="#i-close"/></svg></span>
+          <span class="hr" style="left:0; right:0; top:141px"></span>
+          <span class="vr" style="left:260px; top:142px; bottom:0"></span>
+
+          <div class="a fade" style="--d:.45s">
+            <span class="f-head abs" style="left:16px; top:159.2px">Service class</span>
+            <span class="field" style="left:16px; top:191px; width:228px">PAYROLL<svg class="icon"><use href="#i-chevron-down"/></svg></span>
+            <span class="hr" style="left:16px; width:228px; top:255px"></span>
+          </div>
+          <div class="a fade" style="--d:.55s">
+            <span class="f-head abs" style="left:16px; top:281.2px">Start</span>
+            <span class="field" style="left:16px; top:313px; width:228px">01/01/2026<svg class="icon"><use href="#i-calendar"/></svg></span>
+            <span class="m-label abs" style="left:16px; top:371px">Start time (GMT)</span>
+            <span class="field field--split" style="left:16px; top:395px; width:228px"><span class="ph" style="width:114px">hh:mm</span><span style="width:114px">AM<svg class="icon"><use href="#i-chevron-down"/></svg></span></span>
+            <span class="hr" style="left:16px; width:228px; top:458px"></span>
+          </div>
+          <div class="a fade" style="--d:.65s">
+            <span class="f-head abs" style="left:16px; top:484.2px">End</span>
+            <span class="field" style="left:16px; top:517px; width:228px">01/02/2026<svg class="icon"><use href="#i-calendar"/></svg></span>
+            <span class="m-label abs" style="left:16px; top:574px">End time (GMT)</span>
+            <span class="field field--split" style="left:16px; top:598px; width:228px"><span class="ph" style="width:114px">hh:mm</span><span style="width:114px">AM<svg class="icon"><use href="#i-chevron-down"/></svg></span></span>
+          </div>
+          <span class="btn btn--secondary a fade" style="--d:.75s; left:0; top:785px; width:130px">Reset</span>
+          <span class="btn btn--primary a fade" style="--d:.75s; left:130px; top:785px; width:130px">Apply</span>
+        </div>
+
+        <!-- chart (app coordinates) -->
+        <svg class="chart a fade" style="--d:.5s" width="1333" height="888" aria-hidden="true">
+          <g class="grid">
+          <line x1="488" y1="238" x2="488" y2="669"/>
+          <line x1="563" y1="238" x2="563" y2="669"/>
+          <line x1="638" y1="238" x2="638" y2="669"/>
+          <line x1="713" y1="238" x2="713" y2="669"/>
+          <line x1="788" y1="238" x2="788" y2="669"/>
+          <line x1="863" y1="238" x2="863" y2="669"/>
+          <line x1="937" y1="238" x2="937" y2="669"/>
+          <line x1="1012" y1="238" x2="1012" y2="669"/>
+          <line x1="1087" y1="238" x2="1087" y2="669"/>
+          <line x1="1162" y1="238" x2="1162" y2="669"/>
+          <line x1="414" y1="621.1" x2="1237" y2="621.1"/>
+          <line x1="414" y1="573.2" x2="1237" y2="573.2"/>
+          <line x1="414" y1="525.3" x2="1237" y2="525.3"/>
+          <line x1="414" y1="477.4" x2="1237" y2="477.4"/>
+          <line x1="414" y1="429.6" x2="1237" y2="429.6"/>
+          <line x1="414" y1="381.7" x2="1237" y2="381.7"/>
+          <line x1="414" y1="333.8" x2="1237" y2="333.8"/>
+          <line x1="414" y1="285.9" x2="1237" y2="285.9"/>
+          <line x1="414" y1="238.0" x2="1237" y2="238.0"/>
+          </g>
+          <line class="axis" x1="414" y1="238" x2="414" y2="669"/><line class="axis" x1="414" y1="669" x2="1237" y2="669"/>
+          <text x="405" y="673.0" text-anchor="end">0</text>
+          <text x="405" y="625.1" text-anchor="end">10</text>
+          <text x="405" y="577.2" text-anchor="end">20</text>
+          <text x="405" y="529.3" text-anchor="end">30</text>
+          <text x="405" y="481.4" text-anchor="end">40</text>
+          <text x="405" y="433.6" text-anchor="end">50</text>
+          <text x="405" y="385.7" text-anchor="end">60</text>
+          <text x="405" y="337.8" text-anchor="end">70</text>
+          <text x="405" y="289.9" text-anchor="end">80</text>
+          <text x="405" y="242.0" text-anchor="end">90</text>
+          <text x="488" y="699" text-anchor="middle">03:00 AM</text>
+          <text x="563" y="699" text-anchor="middle">06:00 AM</text>
+          <text x="638" y="699" text-anchor="middle">09:00 AM</text>
+          <text x="713" y="699" text-anchor="middle">12:00 PM</text>
+          <text x="788" y="699" text-anchor="middle">03:00 PM</text>
+          <text x="863" y="699" text-anchor="middle">06:00 PM</text>
+          <text x="937" y="699" text-anchor="middle">09:00 PM</text>
+          <text x="1012" y="699" text-anchor="middle">12:00 AM</text>
+          <text x="1087" y="699" text-anchor="middle">03:00 AM</text>
+          <text x="1162" y="699" text-anchor="middle">06:00</text>
+          <text x="488" y="716" text-anchor="middle">January 1, 2026</text><text x="1087" y="716" text-anchor="middle">January 2, 2026</text>
+          <text class="axis-title" x="374" y="465" text-anchor="middle" transform="rotate(-90 374 465)">Number of initiators</text>
+        </svg>
+        <div class="lines">
+          <svg width="823" height="436" viewBox="414 236 823 436" aria-hidden="true">
+            <path class="line-pred-glow glow" style="--d:3.9s" d="M414 549.3 H419 V549.3 H424 V549.3 H429 V549.3 H434 V549.3 H439 V530.1 H444 V530.1 H449 V530.1 H454 V530.1 H459 V530.1 H464 V520.5 H469 V520.5 H474 V520.5 H479 V520.5 H484 V520.5 H489 V487 H494 V487 H499 V487 H504 V487 H509 V487 H514 V491.8 H519 V491.8 H524 V491.8 H529 V491.8 H534 V491.8 H539 V525.3 H544 V525.3 H549 V525.3 H554 V525.3 H559 V525.3 H564 V515.8 H569 V515.8 H574 V515.8 H579 V515.8 H584 V515.8 H589 V487 H594 V487 H599 V487 H604 V487 H609 V487 H614 V472.7 H619 V472.7 H624 V472.7 H629 V472.7 H634 V472.7 H639 V467.9 H644 V467.9 H649 V467.9 H654 V467.9 H659 V467.9 H664 V448.7 H669 V448.7 H674 V448.7 H679 V448.7 H684 V448.7 H689 V424.8 H694 V424.8 H699 V424.8 H704 V424.8 H709 V424.8 H714 V405.6 H719 V405.6 H724 V405.6 H729 V405.6 H734 V405.6 H739 V386.4 H744 V386.4 H749 V386.4 H754 V386.4 H759 V386.4 H764 V357.7 H769 V357.7 H774 V357.7 H779 V357.7 H784 V357.7 H789 V348.1 H794 V348.1 H799 V348.1 H804 V348.1 H809 V348.1 H814 V376.9 H819 V376.9 H824 V376.9 H829 V376.9 H834 V376.9 H839 V391.2 H844 V391.2 H849 V391.2 H854 V391.2 H859 V391.2 H864 V415.2 H869 V415.2 H874 V415.2 H879 V415.2 H884 V415.2 H889 V453.5 H894 V453.5 H899 V453.5 H904 V453.5 H909 V453.5 H914 V491.8 H919 V491.8 H924 V491.8 H929 V491.8 H934 V491.8 H939 V515.8 H944 V515.8 H949 V515.8 H954 V515.8 H959 V515.8 H964 V539.7 H969 V539.7 H974 V539.7 H979 V539.7 H984 V539.7 H989 V554.1 H994 V554.1 H999 V554.1 H1004 V554.1 H1009 V554.1 H1014 V563.6 H1019 V563.6 H1024 V563.6 H1029 V563.6 H1034 V563.6 H1039 V578 H1044 V578 H1049 V578 H1054 V578 H1059 V578 H1064 V554.1 H1069 V554.1 H1074 V554.1 H1079 V554.1 H1084 V554.1 H1089 V520.5 H1094 V520.5 H1099 V520.5 H1104 V520.5 H1109 V520.5 H1114 V491.8 H1119 V491.8 H1124 V491.8 H1129 V491.8 H1134 V491.8 H1139 V467.9 H1144 V467.9 H1149 V467.9 H1154 V467.9 H1159 V467.9 H1164 V487 H1169 V487 H1174 V487 H1179 V487 H1184 V487 H1189 V491.8 H1194 V491.8 H1199 V491.8 H1204 V491.8 H1209 V491.8 H1214 V472.7 H1219 V472.7 H1224 V472.7 H1229 V472.7 H1234 V472.7"/>
+          </svg>
+        </div>
+        <div class="lines a reveal" style="--d:.8s">
+          <svg width="823" height="436" viewBox="414 236 823 436" aria-hidden="true">
+            <path class="line-actual" d="M414 582.8 L419 467.9 L424 616.3 L429 458.3 L434 592.4 L439 582.8 L444 582.8 L449 558.9 L454 558.9 L459 549.3 L464 539.7 L469 544.5 L474 534.9 L479 534.9 L484 544.5 L489 539.7 L494 544.5 L499 511 L504 511 L509 506.2 L514 424.8 L519 520.5 L524 439.1 L529 534.9 L534 511 L539 539.7 L544 549.3 L549 573.2 L554 568.4 L559 558.9 L564 558.9 L569 544.5 L574 530.1 L579 520.5 L584 511 L589 515.8 L594 525.3 L599 525.3 L604 511 L609 515.8 L614 410.4 L619 515.8 L624 511 L629 491.8 L634 506.2 L639 487 L644 477.4 L649 491.8 L654 487 L659 491.8 L664 491.8 L669 491.8 L674 463.1 L679 467.9 L684 448.7 L689 448.7 L694 443.9 L699 448.7 L704 443.9 L709 477.4 L714 453.5 L719 472.7 L724 352.9 L729 295.5 L734 439.1 L739 410.4 L744 420 L749 472.7 L754 434.3 L759 410.4 L764 391.2 L769 396 L774 381.7 L779 362.5 L784 372.1 L789 362.5 L794 295.5 L799 376.9 L804 352.9 L809 362.5 L814 386.4 L819 386.4 L824 400.8 L829 420 L834 420 L839 405.6 L844 410.4 L849 405.6 L854 396 L859 405.6 L864 405.6 L869 443.9 L874 415.2 L879 420 L884 424.8 L889 448.7 L894 477.4 L899 496.6 L904 501.4 L909 396 L914 506.2 L919 520.5 L924 525.3 L929 530.1 L934 530.1 L939 520.5 L944 539.7 L949 534.9 L954 554.1 L959 410.4 L964 582.8 L969 578 L974 568.4 L979 573.2 L984 587.6 L989 582.8 L994 578 L999 573.2 L1004 544.5 L1009 568.4 L1014 558.9 L1019 578 L1024 597.2 L1029 582.8 L1034 597.2 L1039 592.4 L1044 630.7 L1049 568.4 L1054 587.6 L1059 587.6 L1064 635.5 L1069 597.2 L1074 587.6 L1079 602 L1084 582.8 L1089 611.5 L1094 539.7 L1099 420 L1104 554.1 L1109 525.3 L1114 525.3 L1119 530.1 L1124 520.5 L1129 501.4 L1134 491.8 L1139 477.4 L1144 477.4 L1149 525.3 L1154 482.2 L1159 463.1 L1164 463.1 L1169 463.1 L1174 501.4 L1179 515.8 L1184 515.8 L1189 530.1 L1194 587.6 L1199 530.1 L1204 515.8 L1209 448.7 L1214 511 L1219 501.4 L1224 434.3 L1229 487 L1234 501.4"/>
+            <path class="line-pred" d="M414 549.3 H419 V549.3 H424 V549.3 H429 V549.3 H434 V549.3 H439 V530.1 H444 V530.1 H449 V530.1 H454 V530.1 H459 V530.1 H464 V520.5 H469 V520.5 H474 V520.5 H479 V520.5 H484 V520.5 H489 V487 H494 V487 H499 V487 H504 V487 H509 V487 H514 V491.8 H519 V491.8 H524 V491.8 H529 V491.8 H534 V491.8 H539 V525.3 H544 V525.3 H549 V525.3 H554 V525.3 H559 V525.3 H564 V515.8 H569 V515.8 H574 V515.8 H579 V515.8 H584 V515.8 H589 V487 H594 V487 H599 V487 H604 V487 H609 V487 H614 V472.7 H619 V472.7 H624 V472.7 H629 V472.7 H634 V472.7 H639 V467.9 H644 V467.9 H649 V467.9 H654 V467.9 H659 V467.9 H664 V448.7 H669 V448.7 H674 V448.7 H679 V448.7 H684 V448.7 H689 V424.8 H694 V424.8 H699 V424.8 H704 V424.8 H709 V424.8 H714 V405.6 H719 V405.6 H724 V405.6 H729 V405.6 H734 V405.6 H739 V386.4 H744 V386.4 H749 V386.4 H754 V386.4 H759 V386.4 H764 V357.7 H769 V357.7 H774 V357.7 H779 V357.7 H784 V357.7 H789 V348.1 H794 V348.1 H799 V348.1 H804 V348.1 H809 V348.1 H814 V376.9 H819 V376.9 H824 V376.9 H829 V376.9 H834 V376.9 H839 V391.2 H844 V391.2 H849 V391.2 H854 V391.2 H859 V391.2 H864 V415.2 H869 V415.2 H874 V415.2 H879 V415.2 H884 V415.2 H889 V453.5 H894 V453.5 H899 V453.5 H904 V453.5 H909 V453.5 H914 V491.8 H919 V491.8 H924 V491.8 H929 V491.8 H934 V491.8 H939 V515.8 H944 V515.8 H949 V515.8 H954 V515.8 H959 V515.8 H964 V539.7 H969 V539.7 H974 V539.7 H979 V539.7 H984 V539.7 H989 V554.1 H994 V554.1 H999 V554.1 H1004 V554.1 H1009 V554.1 H1014 V563.6 H1019 V563.6 H1024 V563.6 H1029 V563.6 H1034 V563.6 H1039 V578 H1044 V578 H1049 V578 H1054 V578 H1059 V578 H1064 V554.1 H1069 V554.1 H1074 V554.1 H1079 V554.1 H1084 V554.1 H1089 V520.5 H1094 V520.5 H1099 V520.5 H1104 V520.5 H1109 V520.5 H1114 V491.8 H1119 V491.8 H1124 V491.8 H1129 V491.8 H1134 V491.8 H1139 V467.9 H1144 V467.9 H1149 V467.9 H1154 V467.9 H1159 V467.9 H1164 V487 H1169 V487 H1174 V487 H1179 V487 H1184 V487 H1189 V491.8 H1194 V491.8 H1199 V491.8 H1204 V491.8 H1209 V491.8 H1214 V472.7 H1219 V472.7 H1224 V472.7 H1229 V472.7 H1234 V472.7"/>
+          </svg>
+        </div>
+        <svg class="chart" width="1333" height="888" aria-hidden="true">
+          <defs><clipPath id="brush"><rect x="663" y="730" width="263" height="70"/></clipPath></defs>
+          <g class="a fade" style="--d:1.6s">
+          <path d="M359 772.4 L360.6 771.2 L362.2 756.5 L363.79 758.7 L365.39 770.1 L366.99 767.8 L368.59 775.2 L370.18 768.4 L371.78 766.7 L373.38 765 L374.98 757 L376.58 763.9 L378.17 764.4 L379.77 762.7 L381.37 762.1 L382.97 762.7 L384.57 762.7 L386.16 757.6 L387.76 757.6 L389.36 757.6 L390.96 758.2 L392.55 755.3 L394.15 753.6 L395.75 754.2 L397.35 751.9 L398.95 757.6 L400.54 740 L402.14 752.5 L403.74 754.8 L405.34 753.1 L406.93 752.5 L408.53 755.9 L410.13 755.3 L411.73 755.9 L413.33 745.1 L414.92 758.2 L416.52 756.5 L418.12 757.6 L419.72 756.5 L421.31 759.3 L422.91 749.7 L424.51 758.2 L426.11 750.2 L427.71 761 L429.3 759.3 L430.9 760.4 L432.5 762.7 L434.1 763.9 L435.7 765 L437.29 766.1 L438.89 763.9 L440.49 770.7 L442.09 764.4 L443.68 767.3 L445.28 769 L446.88 772.4 L448.48 770.7 L450.08 772.9 L451.67 767.3 L453.27 776.9 L454.87 778.6 L456.47 782.6 L458.06 783.2 L459.66 782 L461.26 779.8 L462.86 782 L464.46 783.7 L466.05 786 L467.65 784.9 L469.25 785.4 L470.85 782 L472.44 782.6 L474.04 782 L475.64 782 L477.24 764.4 L478.84 782 L480.43 779.8 L482.03 779.8 L483.63 779.8 L485.23 778 L486.83 776.3 L488.42 776.9 L490.02 775.2 L491.62 763.3 L493.22 775.2 L494.81 775.2 L496.41 775.8 L498.01 775.8 L499.61 776.3 L501.21 775.8 L502.8 775.2 L504.4 778 L506 777.5 L507.6 778 L509.19 774.1 L510.79 776.3 L512.39 775.2 L513.99 774.1 L515.59 774.6 L517.18 776.3 L518.78 773.5 L520.38 771.2 L521.98 775.8 L523.57 774.6 L525.17 774.6 L526.77 759.9 L528.37 773.5 L529.97 773.5 L531.56 770.7 L533.16 776.9 L534.76 771.2 L536.36 770.7 L537.96 769 L539.55 766.7 L541.15 768.4 L542.75 770.1 L544.35 750.8 L545.94 766.7 L547.54 770.7 L549.14 771.2 L550.74 760.4 L552.34 769.5 L553.93 769 L555.53 774.1 L557.13 766.7 L558.73 766.7 L560.32 763.9 L561.92 762.1 L563.52 765 L565.12 764.4 L566.72 765 L568.31 765.6 L569.91 764.4 L571.51 765 L573.11 764.4 L574.7 764.4 L576.3 763.9 L577.9 762.1 L579.5 765 L581.1 759.3 L582.69 747.4 L584.29 755.9 L585.89 755.3 L587.49 755.3 L589.09 755.3 L590.68 757 L592.28 755.9 L593.88 740 L595.48 754.2 L597.07 755.3 L598.67 758.2 L600.27 758.2 L601.87 762.7 L603.47 760.4 L605.06 759.3 L606.66 761 L608.26 758.2 L609.86 758.7 L611.45 757 L613.05 757 L614.65 757.6 L616.25 756.5 L617.85 759.3 L619.44 763.3 L621.04 763.9 L622.64 754.2 L624.24 764.4 L625.83 763.3 L627.43 766.7 L629.03 767.3 L630.63 768.4 L632.23 770.1 L633.82 771.2 L635.42 771.2 L637.02 776.3 L638.62 776.9 L640.22 778 L641.81 771.2 L643.41 780.9 L645.01 780.9 L646.61 780.9 L648.2 780.9 L649.8 782 L651.4 784.9 L653 785.4 L654.6 776.3 L656.19 784.3 L657.79 784.9 L659.39 783.7 L660.99 782 L662.58 778.6 L664.18 765 L665.78 782.6 L667.38 763.9 L668.98 779.8 L670.57 778.6 L672.17 778.6 L673.77 775.8 L675.37 775.8 L676.96 774.6 L678.56 773.5 L680.16 774.1 L681.76 772.9 L683.36 772.9 L684.95 774.1 L686.55 773.5 L688.15 774.1 L689.75 770.1 L691.35 770.1 L692.94 769.5 L694.54 759.9 L696.14 771.2 L697.74 761.6 L699.33 772.9 L700.93 770.1 L702.53 773.5 L704.13 774.6 L705.73 777.5 L707.32 776.9 L708.92 775.8 L710.52 775.8 L712.12 774.1 L713.71 772.4 L715.31 771.2 L716.91 770.1 L718.51 770.7 L720.11 771.8 L721.7 771.8 L723.3 770.1 L724.9 770.7 L726.5 758.2 L728.09 770.7 L729.69 770.1 L731.29 767.8 L732.89 769.5 L734.49 767.3 L736.08 766.1 L737.68 767.8 L739.28 767.3 L740.88 767.8 L742.48 767.8 L744.07 767.8 L745.67 764.4 L747.27 765 L748.87 762.7 L750.46 762.7 L752.06 762.1 L753.66 762.7 L755.26 762.1 L756.86 766.1 L758.45 763.3 L760.05 765.6 L761.65 751.4 L763.25 744.5 L764.84 761.6 L766.44 758.2 L768.04 759.3 L769.64 765.6 L771.24 761 L772.83 758.2 L774.43 755.9 L776.03 756.5 L777.63 754.8 L779.22 752.5 L780.82 753.6 L782.42 752.5 L784.02 744.5 L785.62 754.2 L787.21 751.4 L788.81 752.5 L790.41 755.3 L792.01 755.3 L793.61 757 L795.2 759.3 L796.8 759.3 L798.4 757.6 L800 758.2 L801.59 757.6 L803.19 756.5 L804.79 757.6 L806.39 757.6 L807.99 762.1 L809.58 758.7 L811.18 759.3 L812.78 759.9 L814.38 762.7 L815.97 766.1 L817.57 768.4 L819.17 769 L820.77 756.5 L822.37 769.5 L823.96 771.2 L825.56 771.8 L827.16 772.4 L828.76 772.4 L830.35 771.2 L831.95 773.5 L833.55 772.9 L835.15 775.2 L836.75 758.2 L838.34 778.6 L839.94 778 L841.54 776.9 L843.14 777.5 L844.74 779.2 L846.33 778.6 L847.93 778 L849.53 777.5 L851.13 774.1 L852.72 776.9 L854.32 775.8 L855.92 778 L857.52 780.3 L859.12 778.6 L860.71 780.3 L862.31 779.8 L863.91 784.3 L865.51 776.9 L867.1 779.2 L868.7 779.2 L870.3 784.9 L871.9 780.3 L873.5 779.2 L875.09 780.9 L876.69 778.6 L878.29 782 L879.89 773.5 L881.48 759.3 L883.08 775.2 L884.68 771.8 L886.28 771.8 L887.88 772.4 L889.47 771.2 L891.07 769 L892.67 767.8 L894.27 766.1 L895.87 766.1 L897.46 771.8 L899.06 766.7 L900.66 764.4 L902.26 764.4 L903.85 764.4 L905.45 769 L907.05 770.7 L908.65 770.7 L910.25 772.4 L911.84 779.2 L913.44 772.4 L915.04 770.7 L916.64 762.7 L918.23 770.1 L919.83 769 L921.43 761 L923.03 767.3 L924.63 769 L926.22 768.4 L927.82 769.5 L929.42 769.5 L931.02 771.8 L932.61 779.2 L934.21 774.1 L935.81 773.5 L937.41 759.3 L939.01 768.4 L940.6 751.9 L942.2 764.4 L943.8 763.9 L945.4 762.1 L947 745.7 L948.59 761.6 L950.19 758.7 L951.79 759.3 L953.39 763.9 L954.98 758.7 L956.58 757 L958.18 759.3 L959.78 759.9 L961.38 759.9 L962.97 758.2 L964.57 757.6 L966.17 758.7 L967.77 755.3 L969.36 755.9 L970.96 757.6 L972.56 756.5 L974.16 757 L975.76 757 L977.35 748 L978.95 759.3 L980.55 755.9 L982.15 742.8 L983.74 758.7 L985.34 740.6 L986.94 760.4 L988.54 765.6 L990.14 758.2 L991.73 757.6 L993.33 760.4 L994.93 764.4 L996.53 759.3 L998.13 761 L999.72 761 L1001.32 760.4 L1002.92 761 L1004.52 763.3 L1006.11 765 L1007.71 765 L1009.31 753.1 L1010.91 770.1 L1012.51 770.1 L1014.1 771.2 L1015.7 768.4 L1017.3 768.4 L1018.9 768.4 L1020.49 771.2 L1022.09 773.5 L1023.69 774.6 L1025.29 775.8 L1026.89 778.6 L1028.48 776.9 L1030.08 777.5 L1031.68 780.3 L1033.28 782 L1034.87 783.7 L1036.47 782.6 L1038.07 780.9 L1039.67 782 L1041.27 784.9 L1042.86 784.9 L1044.46 784.3 L1046.06 780.3 L1047.66 778 L1049.26 778.6 L1050.85 780.3 L1052.45 780.3 L1054.05 779.8 L1055.65 780.3 L1057.24 780.9 L1058.84 779.2 L1060.44 779.2 L1062.04 779.2 L1063.64 781.5 L1065.23 781.5 L1066.83 781.5 L1068.43 779.8 L1070.03 780.9 L1071.62 780.3 L1073.22 780.3 L1074.82 778.6 L1076.42 765.6 L1078.02 776.3 L1079.61 773.5 L1081.21 775.2 L1082.81 775.2 L1084.41 777.5 L1086 774.6 L1087.6 771.2 L1089.2 768.4 L1090.8 767.3 L1092.4 767.8 L1093.99 768.4 L1095.59 766.7 L1097.19 768.4 L1098.79 768.4 L1100.39 771.2 L1101.98 770.7 L1103.58 770.1 L1105.18 772.9 L1106.78 772.4 L1108.37 773.5 L1109.97 758.7 L1111.57 773.5 L1113.17 773.5 L1114.77 771.8 L1116.36 752.5 L1117.96 770.7 L1119.56 772.4 L1121.16 767.3 L1122.75 767.8 L1124.35 767.3 L1125.95 765.6 L1127.55 763.3 L1129.15 763.9 L1130.74 766.7 L1132.34 767.3 L1133.94 768.4 L1135.54 767.8 L1137.13 753.6 L1138.73 764.4 L1140.33 769 L1141.93 764.4 L1143.53 763.3 L1145.12 762.1 L1146.72 748 L1148.32 762.7 L1149.92 765 L1151.52 763.3 L1153.11 762.7 L1154.71 762.7 L1156.31 759.9 L1157.91 761 L1159.5 758.7 L1161.1 759.3 L1162.7 758.7 L1164.3 758.7 L1165.9 756.5 L1167.49 754.2 L1169.09 742.3 L1170.69 753.1 L1172.29 753.1 L1173.88 751.9 L1175.48 753.6 L1177.08 754.8 L1178.68 756.5 L1180.28 756.5 L1181.87 756.5 L1183.47 755.9 L1185.07 759.3 L1186.67 760.4 L1188.26 745.7 L1189.86 759.3 L1191.46 760.4 L1193.06 759.9 L1194.66 761 L1196.25 762.7 L1197.85 767.3 L1199.45 765 L1201.05 767.3 L1202.65 765.6 L1204.24 766.7 L1205.84 767.8 L1207.44 771.8 L1209.04 772.9 L1210.63 775.2 L1212.23 775.8 L1213.83 776.3 L1215.43 776.9 L1217.03 766.7 L1218.62 780.3 L1220.22 780.9 L1221.82 782 L1223.42 783.7 L1225.01 783.2 L1226.61 784.3 L1228.21 783.2 L1229.81 784.3 L1231.41 784.3 L1233 782.6 L1234.6 784.3 L1236.2 782" fill="none" stroke="#525252" stroke-width="1"/><path d="M359 765 H360.6 V765 H362.2 V765 H363.79 V765 H365.39 V765 H366.99 V763.3 H368.59 V763.3 H370.18 V763.3 H371.78 V763.3 H373.38 V763.3 H374.98 V760.4 H376.58 V760.4 H378.17 V760.4 H379.77 V760.4 H381.37 V760.4 H382.97 V757 H384.57 V757 H386.16 V757 H387.76 V757 H389.36 V757 H390.96 V751.4 H392.55 V751.4 H394.15 V751.4 H395.75 V751.4 H397.35 V751.4 H398.95 V750.2 H400.54 V750.2 H402.14 V750.2 H403.74 V750.2 H405.34 V750.2 H406.93 V752.5 H408.53 V752.5 H410.13 V752.5 H411.73 V752.5 H413.33 V752.5 H414.92 V752.5 H416.52 V752.5 H418.12 V752.5 H419.72 V752.5 H421.31 V752.5 H422.91 V755.9 H424.51 V755.9 H426.11 V755.9 H427.71 V755.9 H429.3 V755.9 H430.9 V761.6 H432.5 V761.6 H434.1 V761.6 H435.7 V761.6 H437.29 V761.6 H438.89 V766.1 H440.49 V766.1 H442.09 V766.1 H443.68 V766.1 H445.28 V766.1 H446.88 V771.8 H448.48 V771.8 H450.08 V771.8 H451.67 V771.8 H453.27 V771.8 H454.87 V778 H456.47 V778 H458.06 V778 H459.66 V778 H461.26 V778 H462.86 V780.9 H464.46 V780.9 H466.05 V780.9 H467.65 V780.9 H469.25 V780.9 H470.85 V778 H472.44 V778 H474.04 V778 H475.64 V778 H477.24 V778 H478.84 V775.2 H480.43 V775.2 H482.03 V775.2 H483.63 V775.2 H485.23 V775.2 H486.83 V772.9 H488.42 V772.9 H490.02 V772.9 H491.62 V772.9 H493.22 V772.9 H494.81 V772.4 H496.41 V772.4 H498.01 V772.4 H499.61 V772.4 H501.21 V772.4 H502.8 V774.1 H504.4 V774.1 H506 V774.1 H507.6 V774.1 H509.19 V774.1 H510.79 V772.9 H512.39 V772.9 H513.99 V772.9 H515.59 V772.9 H517.18 V772.9 H518.78 V770.7 H520.38 V770.7 H521.98 V770.7 H523.57 V770.7 H525.17 V770.7 H526.77 V769 H528.37 V769 H529.97 V769 H531.56 V769 H533.16 V769 H534.76 V766.1 H536.36 V766.1 H537.96 V766.1 H539.55 V766.1 H541.15 V766.1 H542.75 V763.9 H544.35 V763.9 H545.94 V763.9 H547.54 V763.9 H549.14 V763.9 H550.74 V765 H552.34 V765 H553.93 V765 H555.53 V765 H557.13 V765 H558.73 V763.3 H560.32 V763.3 H561.92 V763.3 H563.52 V763.3 H565.12 V763.3 H566.72 V762.1 H568.31 V762.1 H569.91 V762.1 H571.51 V762.1 H573.11 V762.1 H574.7 V758.2 H576.3 V758.2 H577.9 V758.2 H579.5 V758.2 H581.1 V758.2 H582.69 V752.5 H584.29 V752.5 H585.89 V752.5 H587.49 V752.5 H589.09 V752.5 H590.68 V753.1 H592.28 V753.1 H593.88 V753.1 H595.48 V753.1 H597.07 V753.1 H598.67 V756.5 H600.27 V756.5 H601.87 V756.5 H603.47 V756.5 H605.06 V756.5 H606.66 V756.5 H608.26 V756.5 H609.86 V756.5 H611.45 V756.5 H613.05 V756.5 H614.65 V757.6 H616.25 V757.6 H617.85 V757.6 H619.44 V757.6 H621.04 V757.6 H622.64 V762.7 H624.24 V762.7 H625.83 V762.7 H627.43 V762.7 H629.03 V762.7 H630.63 V769.5 H632.23 V769.5 H633.82 V769.5 H635.42 V769.5 H637.02 V769.5 H638.62 V775.8 H640.22 V775.8 H641.81 V775.8 H643.41 V775.8 H645.01 V775.8 H646.61 V779.8 H648.2 V779.8 H649.8 V779.8 H651.4 V779.8 H653 V779.8 H654.6 V778.6 H656.19 V778.6 H657.79 V778.6 H659.39 V778.6 H660.99 V778.6 H662.58 V774.6 H664.18 V774.6 H665.78 V774.6 H667.38 V774.6 H668.98 V774.6 H670.57 V772.4 H672.17 V772.4 H673.77 V772.4 H675.37 V772.4 H676.96 V772.4 H678.56 V771.2 H680.16 V771.2 H681.76 V771.2 H683.36 V771.2 H684.95 V771.2 H686.55 V767.3 H688.15 V767.3 H689.75 V767.3 H691.35 V767.3 H692.94 V767.3 H694.54 V767.8 H696.14 V767.8 H697.74 V767.8 H699.33 V767.8 H700.93 V767.8 H702.53 V771.8 H704.13 V771.8 H705.73 V771.8 H707.32 V771.8 H708.92 V771.8 H710.52 V770.7 H712.12 V770.7 H713.71 V770.7 H715.31 V770.7 H716.91 V770.7 H718.51 V767.3 H720.11 V767.3 H721.7 V767.3 H723.3 V767.3 H724.9 V767.3 H726.5 V765.6 H728.09 V765.6 H729.69 V765.6 H731.29 V765.6 H732.89 V765.6 H734.49 V765 H736.08 V765 H737.68 V765 H739.28 V765 H740.88 V765 H742.48 V762.7 H744.07 V762.7 H745.67 V762.7 H747.27 V762.7 H748.87 V762.7 H750.46 V759.9 H752.06 V759.9 H753.66 V759.9 H755.26 V759.9 H756.86 V759.9 H758.45 V757.6 H760.05 V757.6 H761.65 V757.6 H763.25 V757.6 H764.84 V757.6 H766.44 V755.3 H768.04 V755.3 H769.64 V755.3 H771.24 V755.3 H772.83 V755.3 H774.43 V751.9 H776.03 V751.9 H777.63 V751.9 H779.22 V751.9 H780.82 V751.9 H782.42 V750.8 H784.02 V750.8 H785.62 V750.8 H787.21 V750.8 H788.81 V750.8 H790.41 V754.2 H792.01 V754.2 H793.61 V754.2 H795.2 V754.2 H796.8 V754.2 H798.4 V755.9 H800 V755.9 H801.59 V755.9 H803.19 V755.9 H804.79 V755.9 H806.39 V758.7 H807.99 V758.7 H809.58 V758.7 H811.18 V758.7 H812.78 V758.7 H814.38 V763.3 H815.97 V763.3 H817.57 V763.3 H819.17 V763.3 H820.77 V763.3 H822.37 V767.8 H823.96 V767.8 H825.56 V767.8 H827.16 V767.8 H828.76 V767.8 H830.35 V770.7 H831.95 V770.7 H833.55 V770.7 H835.15 V770.7 H836.75 V770.7 H838.34 V773.5 H839.94 V773.5 H841.54 V773.5 H843.14 V773.5 H844.74 V773.5 H846.33 V775.2 H847.93 V775.2 H849.53 V775.2 H851.13 V775.2 H852.72 V775.2 H854.32 V776.3 H855.92 V776.3 H857.52 V776.3 H859.12 V776.3 H860.71 V776.3 H862.31 V778 H863.91 V778 H865.51 V778 H867.1 V778 H868.7 V778 H870.3 V775.2 H871.9 V775.2 H873.5 V775.2 H875.09 V775.2 H876.69 V775.2 H878.29 V771.2 H879.89 V771.2 H881.48 V771.2 H883.08 V771.2 H884.68 V771.2 H886.28 V767.8 H887.88 V767.8 H889.47 V767.8 H891.07 V767.8 H892.67 V767.8 H894.27 V765 H895.87 V765 H897.46 V765 H899.06 V765 H900.66 V765 H902.26 V767.3 H903.85 V767.3 H905.45 V767.3 H907.05 V767.3 H908.65 V767.3 H910.25 V767.8 H911.84 V767.8 H913.44 V767.8 H915.04 V767.8 H916.64 V767.8 H918.23 V765.6 H919.83 V765.6 H921.43 V765.6 H923.03 V765.6 H924.63 V765.6 H926.22 V767.8 H927.82 V767.8 H929.42 V767.8 H931.02 V767.8 H932.61 V767.8 H934.21 V764.4 H935.81 V764.4 H937.41 V764.4 H939.01 V764.4 H940.6 V764.4 H942.2 V757.6 H943.8 V757.6 H945.4 V757.6 H947 V757.6 H948.59 V757.6 H950.19 V755.9 H951.79 V755.9 H953.39 V755.9 H954.98 V755.9 H956.58 V755.9 H958.18 V755.9 H959.78 V755.9 H961.38 V755.9 H962.97 V755.9 H964.57 V755.9 H966.17 V753.6 H967.77 V753.6 H969.36 V753.6 H970.96 V753.6 H972.56 V753.6 H974.16 V751.4 H975.76 V751.4 H977.35 V751.4 H978.95 V751.4 H980.55 V751.4 H982.15 V753.6 H983.74 V753.6 H985.34 V753.6 H986.94 V753.6 H988.54 V753.6 H990.14 V758.7 H991.73 V758.7 H993.33 V758.7 H994.93 V758.7 H996.53 V758.7 H998.13 V759.3 H999.72 V759.3 H1001.32 V759.3 H1002.92 V759.3 H1004.52 V759.3 H1006.11 V763.3 H1007.71 V763.3 H1009.31 V763.3 H1010.91 V763.3 H1012.51 V763.3 H1014.1 V769 H1015.7 V769 H1017.3 V769 H1018.9 V769 H1020.49 V769 H1022.09 V773.5 H1023.69 V773.5 H1025.29 V773.5 H1026.89 V773.5 H1028.48 V773.5 H1030.08 V778.6 H1031.68 V778.6 H1033.28 V778.6 H1034.87 V778.6 H1036.47 V778.6 H1038.07 V779.8 H1039.67 V779.8 H1041.27 V779.8 H1042.86 V779.8 H1044.46 V779.8 H1046.06 V778.6 H1047.66 V778.6 H1049.26 V778.6 H1050.85 V778.6 H1052.45 V778.6 H1054.05 V778 H1055.65 V778 H1057.24 V778 H1058.84 V778 H1060.44 V778 H1062.04 V778 H1063.64 V778 H1065.23 V778 H1066.83 V778 H1068.43 V778 H1070.03 V775.2 H1071.62 V775.2 H1073.22 V775.2 H1074.82 V775.2 H1076.42 V775.2 H1078.02 V771.2 H1079.61 V771.2 H1081.21 V771.2 H1082.81 V771.2 H1084.41 V771.2 H1086 V768.4 H1087.6 V768.4 H1089.2 V768.4 H1090.8 V768.4 H1092.4 V768.4 H1093.99 V766.7 H1095.59 V766.7 H1097.19 V766.7 H1098.79 V766.7 H1100.39 V766.7 H1101.98 V768.4 H1103.58 V768.4 H1105.18 V768.4 H1106.78 V768.4 H1108.37 V768.4 H1109.97 V766.1 H1111.57 V766.1 H1113.17 V766.1 H1114.77 V766.1 H1116.36 V766.1 H1117.96 V763.9 H1119.56 V763.9 H1121.16 V763.9 H1122.75 V763.9 H1124.35 V763.9 H1125.95 V762.7 H1127.55 V762.7 H1129.15 V762.7 H1130.74 V762.7 H1132.34 V762.7 H1133.94 V762.7 H1135.54 V762.7 H1137.13 V762.7 H1138.73 V762.7 H1140.33 V762.7 H1141.93 V760.4 H1143.53 V760.4 H1145.12 V760.4 H1146.72 V760.4 H1148.32 V760.4 H1149.92 V758.2 H1151.52 V758.2 H1153.11 V758.2 H1154.71 V758.2 H1156.31 V758.2 H1157.91 V754.8 H1159.5 V754.8 H1161.1 V754.8 H1162.7 V754.8 H1164.3 V754.8 H1165.9 V751.4 H1167.49 V751.4 H1169.09 V751.4 H1170.69 V751.4 H1172.29 V751.4 H1173.88 V753.1 H1175.48 V753.1 H1177.08 V753.1 H1178.68 V753.1 H1180.28 V753.1 H1181.87 V754.8 H1183.47 V754.8 H1185.07 V754.8 H1186.67 V754.8 H1188.26 V754.8 H1189.86 V758.7 H1191.46 V758.7 H1193.06 V758.7 H1194.66 V758.7 H1196.25 V758.7 H1197.85 V764.4 H1199.45 V764.4 H1201.05 V764.4 H1202.65 V764.4 H1204.24 V764.4 H1205.84 V769.5 H1207.44 V769.5 H1209.04 V769.5 H1210.63 V769.5 H1212.23 V769.5 H1213.83 V775.8 H1215.43 V775.8 H1217.03 V775.8 H1218.62 V775.8 H1220.22 V775.8 H1221.82 V780.9 H1223.42 V780.9 H1225.01 V780.9 H1226.61 V780.9 H1228.21 V780.9 H1229.81 V781.5 H1231.41 V781.5 H1233 V781.5 H1234.6 V781.5 H1236.2 V781.5" fill="none" stroke="#525252" stroke-width="1"/>
+          <g clip-path="url(#brush)"><path d="M359 772.4 L360.6 771.2 L362.2 756.5 L363.79 758.7 L365.39 770.1 L366.99 767.8 L368.59 775.2 L370.18 768.4 L371.78 766.7 L373.38 765 L374.98 757 L376.58 763.9 L378.17 764.4 L379.77 762.7 L381.37 762.1 L382.97 762.7 L384.57 762.7 L386.16 757.6 L387.76 757.6 L389.36 757.6 L390.96 758.2 L392.55 755.3 L394.15 753.6 L395.75 754.2 L397.35 751.9 L398.95 757.6 L400.54 740 L402.14 752.5 L403.74 754.8 L405.34 753.1 L406.93 752.5 L408.53 755.9 L410.13 755.3 L411.73 755.9 L413.33 745.1 L414.92 758.2 L416.52 756.5 L418.12 757.6 L419.72 756.5 L421.31 759.3 L422.91 749.7 L424.51 758.2 L426.11 750.2 L427.71 761 L429.3 759.3 L430.9 760.4 L432.5 762.7 L434.1 763.9 L435.7 765 L437.29 766.1 L438.89 763.9 L440.49 770.7 L442.09 764.4 L443.68 767.3 L445.28 769 L446.88 772.4 L448.48 770.7 L450.08 772.9 L451.67 767.3 L453.27 776.9 L454.87 778.6 L456.47 782.6 L458.06 783.2 L459.66 782 L461.26 779.8 L462.86 782 L464.46 783.7 L466.05 786 L467.65 784.9 L469.25 785.4 L470.85 782 L472.44 782.6 L474.04 782 L475.64 782 L477.24 764.4 L478.84 782 L480.43 779.8 L482.03 779.8 L483.63 779.8 L485.23 778 L486.83 776.3 L488.42 776.9 L490.02 775.2 L491.62 763.3 L493.22 775.2 L494.81 775.2 L496.41 775.8 L498.01 775.8 L499.61 776.3 L501.21 775.8 L502.8 775.2 L504.4 778 L506 777.5 L507.6 778 L509.19 774.1 L510.79 776.3 L512.39 775.2 L513.99 774.1 L515.59 774.6 L517.18 776.3 L518.78 773.5 L520.38 771.2 L521.98 775.8 L523.57 774.6 L525.17 774.6 L526.77 759.9 L528.37 773.5 L529.97 773.5 L531.56 770.7 L533.16 776.9 L534.76 771.2 L536.36 770.7 L537.96 769 L539.55 766.7 L541.15 768.4 L542.75 770.1 L544.35 750.8 L545.94 766.7 L547.54 770.7 L549.14 771.2 L550.74 760.4 L552.34 769.5 L553.93 769 L555.53 774.1 L557.13 766.7 L558.73 766.7 L560.32 763.9 L561.92 762.1 L563.52 765 L565.12 764.4 L566.72 765 L568.31 765.6 L569.91 764.4 L571.51 765 L573.11 764.4 L574.7 764.4 L576.3 763.9 L577.9 762.1 L579.5 765 L581.1 759.3 L582.69 747.4 L584.29 755.9 L585.89 755.3 L587.49 755.3 L589.09 755.3 L590.68 757 L592.28 755.9 L593.88 740 L595.48 754.2 L597.07 755.3 L598.67 758.2 L600.27 758.2 L601.87 762.7 L603.47 760.4 L605.06 759.3 L606.66 761 L608.26 758.2 L609.86 758.7 L611.45 757 L613.05 757 L614.65 757.6 L616.25 756.5 L617.85 759.3 L619.44 763.3 L621.04 763.9 L622.64 754.2 L624.24 764.4 L625.83 763.3 L627.43 766.7 L629.03 767.3 L630.63 768.4 L632.23 770.1 L633.82 771.2 L635.42 771.2 L637.02 776.3 L638.62 776.9 L640.22 778 L641.81 771.2 L643.41 780.9 L645.01 780.9 L646.61 780.9 L648.2 780.9 L649.8 782 L651.4 784.9 L653 785.4 L654.6 776.3 L656.19 784.3 L657.79 784.9 L659.39 783.7 L660.99 782 L662.58 778.6 L664.18 765 L665.78 782.6 L667.38 763.9 L668.98 779.8 L670.57 778.6 L672.17 778.6 L673.77 775.8 L675.37 775.8 L676.96 774.6 L678.56 773.5 L680.16 774.1 L681.76 772.9 L683.36 772.9 L684.95 774.1 L686.55 773.5 L688.15 774.1 L689.75 770.1 L691.35 770.1 L692.94 769.5 L694.54 759.9 L696.14 771.2 L697.74 761.6 L699.33 772.9 L700.93 770.1 L702.53 773.5 L704.13 774.6 L705.73 777.5 L707.32 776.9 L708.92 775.8 L710.52 775.8 L712.12 774.1 L713.71 772.4 L715.31 771.2 L716.91 770.1 L718.51 770.7 L720.11 771.8 L721.7 771.8 L723.3 770.1 L724.9 770.7 L726.5 758.2 L728.09 770.7 L729.69 770.1 L731.29 767.8 L732.89 769.5 L734.49 767.3 L736.08 766.1 L737.68 767.8 L739.28 767.3 L740.88 767.8 L742.48 767.8 L744.07 767.8 L745.67 764.4 L747.27 765 L748.87 762.7 L750.46 762.7 L752.06 762.1 L753.66 762.7 L755.26 762.1 L756.86 766.1 L758.45 763.3 L760.05 765.6 L761.65 751.4 L763.25 744.5 L764.84 761.6 L766.44 758.2 L768.04 759.3 L769.64 765.6 L771.24 761 L772.83 758.2 L774.43 755.9 L776.03 756.5 L777.63 754.8 L779.22 752.5 L780.82 753.6 L782.42 752.5 L784.02 744.5 L785.62 754.2 L787.21 751.4 L788.81 752.5 L790.41 755.3 L792.01 755.3 L793.61 757 L795.2 759.3 L796.8 759.3 L798.4 757.6 L800 758.2 L801.59 757.6 L803.19 756.5 L804.79 757.6 L806.39 757.6 L807.99 762.1 L809.58 758.7 L811.18 759.3 L812.78 759.9 L814.38 762.7 L815.97 766.1 L817.57 768.4 L819.17 769 L820.77 756.5 L822.37 769.5 L823.96 771.2 L825.56 771.8 L827.16 772.4 L828.76 772.4 L830.35 771.2 L831.95 773.5 L833.55 772.9 L835.15 775.2 L836.75 758.2 L838.34 778.6 L839.94 778 L841.54 776.9 L843.14 777.5 L844.74 779.2 L846.33 778.6 L847.93 778 L849.53 777.5 L851.13 774.1 L852.72 776.9 L854.32 775.8 L855.92 778 L857.52 780.3 L859.12 778.6 L860.71 780.3 L862.31 779.8 L863.91 784.3 L865.51 776.9 L867.1 779.2 L868.7 779.2 L870.3 784.9 L871.9 780.3 L873.5 779.2 L875.09 780.9 L876.69 778.6 L878.29 782 L879.89 773.5 L881.48 759.3 L883.08 775.2 L884.68 771.8 L886.28 771.8 L887.88 772.4 L889.47 771.2 L891.07 769 L892.67 767.8 L894.27 766.1 L895.87 766.1 L897.46 771.8 L899.06 766.7 L900.66 764.4 L902.26 764.4 L903.85 764.4 L905.45 769 L907.05 770.7 L908.65 770.7 L910.25 772.4 L911.84 779.2 L913.44 772.4 L915.04 770.7 L916.64 762.7 L918.23 770.1 L919.83 769 L921.43 761 L923.03 767.3 L924.63 769 L926.22 768.4 L927.82 769.5 L929.42 769.5 L931.02 771.8 L932.61 779.2 L934.21 774.1 L935.81 773.5 L937.41 759.3 L939.01 768.4 L940.6 751.9 L942.2 764.4 L943.8 763.9 L945.4 762.1 L947 745.7 L948.59 761.6 L950.19 758.7 L951.79 759.3 L953.39 763.9 L954.98 758.7 L956.58 757 L958.18 759.3 L959.78 759.9 L961.38 759.9 L962.97 758.2 L964.57 757.6 L966.17 758.7 L967.77 755.3 L969.36 755.9 L970.96 757.6 L972.56 756.5 L974.16 757 L975.76 757 L977.35 748 L978.95 759.3 L980.55 755.9 L982.15 742.8 L983.74 758.7 L985.34 740.6 L986.94 760.4 L988.54 765.6 L990.14 758.2 L991.73 757.6 L993.33 760.4 L994.93 764.4 L996.53 759.3 L998.13 761 L999.72 761 L1001.32 760.4 L1002.92 761 L1004.52 763.3 L1006.11 765 L1007.71 765 L1009.31 753.1 L1010.91 770.1 L1012.51 770.1 L1014.1 771.2 L1015.7 768.4 L1017.3 768.4 L1018.9 768.4 L1020.49 771.2 L1022.09 773.5 L1023.69 774.6 L1025.29 775.8 L1026.89 778.6 L1028.48 776.9 L1030.08 777.5 L1031.68 780.3 L1033.28 782 L1034.87 783.7 L1036.47 782.6 L1038.07 780.9 L1039.67 782 L1041.27 784.9 L1042.86 784.9 L1044.46 784.3 L1046.06 780.3 L1047.66 778 L1049.26 778.6 L1050.85 780.3 L1052.45 780.3 L1054.05 779.8 L1055.65 780.3 L1057.24 780.9 L1058.84 779.2 L1060.44 779.2 L1062.04 779.2 L1063.64 781.5 L1065.23 781.5 L1066.83 781.5 L1068.43 779.8 L1070.03 780.9 L1071.62 780.3 L1073.22 780.3 L1074.82 778.6 L1076.42 765.6 L1078.02 776.3 L1079.61 773.5 L1081.21 775.2 L1082.81 775.2 L1084.41 777.5 L1086 774.6 L1087.6 771.2 L1089.2 768.4 L1090.8 767.3 L1092.4 767.8 L1093.99 768.4 L1095.59 766.7 L1097.19 768.4 L1098.79 768.4 L1100.39 771.2 L1101.98 770.7 L1103.58 770.1 L1105.18 772.9 L1106.78 772.4 L1108.37 773.5 L1109.97 758.7 L1111.57 773.5 L1113.17 773.5 L1114.77 771.8 L1116.36 752.5 L1117.96 770.7 L1119.56 772.4 L1121.16 767.3 L1122.75 767.8 L1124.35 767.3 L1125.95 765.6 L1127.55 763.3 L1129.15 763.9 L1130.74 766.7 L1132.34 767.3 L1133.94 768.4 L1135.54 767.8 L1137.13 753.6 L1138.73 764.4 L1140.33 769 L1141.93 764.4 L1143.53 763.3 L1145.12 762.1 L1146.72 748 L1148.32 762.7 L1149.92 765 L1151.52 763.3 L1153.11 762.7 L1154.71 762.7 L1156.31 759.9 L1157.91 761 L1159.5 758.7 L1161.1 759.3 L1162.7 758.7 L1164.3 758.7 L1165.9 756.5 L1167.49 754.2 L1169.09 742.3 L1170.69 753.1 L1172.29 753.1 L1173.88 751.9 L1175.48 753.6 L1177.08 754.8 L1178.68 756.5 L1180.28 756.5 L1181.87 756.5 L1183.47 755.9 L1185.07 759.3 L1186.67 760.4 L1188.26 745.7 L1189.86 759.3 L1191.46 760.4 L1193.06 759.9 L1194.66 761 L1196.25 762.7 L1197.85 767.3 L1199.45 765 L1201.05 767.3 L1202.65 765.6 L1204.24 766.7 L1205.84 767.8 L1207.44 771.8 L1209.04 772.9 L1210.63 775.2 L1212.23 775.8 L1213.83 776.3 L1215.43 776.9 L1217.03 766.7 L1218.62 780.3 L1220.22 780.9 L1221.82 782 L1223.42 783.7 L1225.01 783.2 L1226.61 784.3 L1228.21 783.2 L1229.81 784.3 L1231.41 784.3 L1233 782.6 L1234.6 784.3 L1236.2 782" fill="none" stroke="#f4f4f4" stroke-width="1"/><path d="M359 765 H360.6 V765 H362.2 V765 H363.79 V765 H365.39 V765 H366.99 V763.3 H368.59 V763.3 H370.18 V763.3 H371.78 V763.3 H373.38 V763.3 H374.98 V760.4 H376.58 V760.4 H378.17 V760.4 H379.77 V760.4 H381.37 V760.4 H382.97 V757 H384.57 V757 H386.16 V757 H387.76 V757 H389.36 V757 H390.96 V751.4 H392.55 V751.4 H394.15 V751.4 H395.75 V751.4 H397.35 V751.4 H398.95 V750.2 H400.54 V750.2 H402.14 V750.2 H403.74 V750.2 H405.34 V750.2 H406.93 V752.5 H408.53 V752.5 H410.13 V752.5 H411.73 V752.5 H413.33 V752.5 H414.92 V752.5 H416.52 V752.5 H418.12 V752.5 H419.72 V752.5 H421.31 V752.5 H422.91 V755.9 H424.51 V755.9 H426.11 V755.9 H427.71 V755.9 H429.3 V755.9 H430.9 V761.6 H432.5 V761.6 H434.1 V761.6 H435.7 V761.6 H437.29 V761.6 H438.89 V766.1 H440.49 V766.1 H442.09 V766.1 H443.68 V766.1 H445.28 V766.1 H446.88 V771.8 H448.48 V771.8 H450.08 V771.8 H451.67 V771.8 H453.27 V771.8 H454.87 V778 H456.47 V778 H458.06 V778 H459.66 V778 H461.26 V778 H462.86 V780.9 H464.46 V780.9 H466.05 V780.9 H467.65 V780.9 H469.25 V780.9 H470.85 V778 H472.44 V778 H474.04 V778 H475.64 V778 H477.24 V778 H478.84 V775.2 H480.43 V775.2 H482.03 V775.2 H483.63 V775.2 H485.23 V775.2 H486.83 V772.9 H488.42 V772.9 H490.02 V772.9 H491.62 V772.9 H493.22 V772.9 H494.81 V772.4 H496.41 V772.4 H498.01 V772.4 H499.61 V772.4 H501.21 V772.4 H502.8 V774.1 H504.4 V774.1 H506 V774.1 H507.6 V774.1 H509.19 V774.1 H510.79 V772.9 H512.39 V772.9 H513.99 V772.9 H515.59 V772.9 H517.18 V772.9 H518.78 V770.7 H520.38 V770.7 H521.98 V770.7 H523.57 V770.7 H525.17 V770.7 H526.77 V769 H528.37 V769 H529.97 V769 H531.56 V769 H533.16 V769 H534.76 V766.1 H536.36 V766.1 H537.96 V766.1 H539.55 V766.1 H541.15 V766.1 H542.75 V763.9 H544.35 V763.9 H545.94 V763.9 H547.54 V763.9 H549.14 V763.9 H550.74 V765 H552.34 V765 H553.93 V765 H555.53 V765 H557.13 V765 H558.73 V763.3 H560.32 V763.3 H561.92 V763.3 H563.52 V763.3 H565.12 V763.3 H566.72 V762.1 H568.31 V762.1 H569.91 V762.1 H571.51 V762.1 H573.11 V762.1 H574.7 V758.2 H576.3 V758.2 H577.9 V758.2 H579.5 V758.2 H581.1 V758.2 H582.69 V752.5 H584.29 V752.5 H585.89 V752.5 H587.49 V752.5 H589.09 V752.5 H590.68 V753.1 H592.28 V753.1 H593.88 V753.1 H595.48 V753.1 H597.07 V753.1 H598.67 V756.5 H600.27 V756.5 H601.87 V756.5 H603.47 V756.5 H605.06 V756.5 H606.66 V756.5 H608.26 V756.5 H609.86 V756.5 H611.45 V756.5 H613.05 V756.5 H614.65 V757.6 H616.25 V757.6 H617.85 V757.6 H619.44 V757.6 H621.04 V757.6 H622.64 V762.7 H624.24 V762.7 H625.83 V762.7 H627.43 V762.7 H629.03 V762.7 H630.63 V769.5 H632.23 V769.5 H633.82 V769.5 H635.42 V769.5 H637.02 V769.5 H638.62 V775.8 H640.22 V775.8 H641.81 V775.8 H643.41 V775.8 H645.01 V775.8 H646.61 V779.8 H648.2 V779.8 H649.8 V779.8 H651.4 V779.8 H653 V779.8 H654.6 V778.6 H656.19 V778.6 H657.79 V778.6 H659.39 V778.6 H660.99 V778.6 H662.58 V774.6 H664.18 V774.6 H665.78 V774.6 H667.38 V774.6 H668.98 V774.6 H670.57 V772.4 H672.17 V772.4 H673.77 V772.4 H675.37 V772.4 H676.96 V772.4 H678.56 V771.2 H680.16 V771.2 H681.76 V771.2 H683.36 V771.2 H684.95 V771.2 H686.55 V767.3 H688.15 V767.3 H689.75 V767.3 H691.35 V767.3 H692.94 V767.3 H694.54 V767.8 H696.14 V767.8 H697.74 V767.8 H699.33 V767.8 H700.93 V767.8 H702.53 V771.8 H704.13 V771.8 H705.73 V771.8 H707.32 V771.8 H708.92 V771.8 H710.52 V770.7 H712.12 V770.7 H713.71 V770.7 H715.31 V770.7 H716.91 V770.7 H718.51 V767.3 H720.11 V767.3 H721.7 V767.3 H723.3 V767.3 H724.9 V767.3 H726.5 V765.6 H728.09 V765.6 H729.69 V765.6 H731.29 V765.6 H732.89 V765.6 H734.49 V765 H736.08 V765 H737.68 V765 H739.28 V765 H740.88 V765 H742.48 V762.7 H744.07 V762.7 H745.67 V762.7 H747.27 V762.7 H748.87 V762.7 H750.46 V759.9 H752.06 V759.9 H753.66 V759.9 H755.26 V759.9 H756.86 V759.9 H758.45 V757.6 H760.05 V757.6 H761.65 V757.6 H763.25 V757.6 H764.84 V757.6 H766.44 V755.3 H768.04 V755.3 H769.64 V755.3 H771.24 V755.3 H772.83 V755.3 H774.43 V751.9 H776.03 V751.9 H777.63 V751.9 H779.22 V751.9 H780.82 V751.9 H782.42 V750.8 H784.02 V750.8 H785.62 V750.8 H787.21 V750.8 H788.81 V750.8 H790.41 V754.2 H792.01 V754.2 H793.61 V754.2 H795.2 V754.2 H796.8 V754.2 H798.4 V755.9 H800 V755.9 H801.59 V755.9 H803.19 V755.9 H804.79 V755.9 H806.39 V758.7 H807.99 V758.7 H809.58 V758.7 H811.18 V758.7 H812.78 V758.7 H814.38 V763.3 H815.97 V763.3 H817.57 V763.3 H819.17 V763.3 H820.77 V763.3 H822.37 V767.8 H823.96 V767.8 H825.56 V767.8 H827.16 V767.8 H828.76 V767.8 H830.35 V770.7 H831.95 V770.7 H833.55 V770.7 H835.15 V770.7 H836.75 V770.7 H838.34 V773.5 H839.94 V773.5 H841.54 V773.5 H843.14 V773.5 H844.74 V773.5 H846.33 V775.2 H847.93 V775.2 H849.53 V775.2 H851.13 V775.2 H852.72 V775.2 H854.32 V776.3 H855.92 V776.3 H857.52 V776.3 H859.12 V776.3 H860.71 V776.3 H862.31 V778 H863.91 V778 H865.51 V778 H867.1 V778 H868.7 V778 H870.3 V775.2 H871.9 V775.2 H873.5 V775.2 H875.09 V775.2 H876.69 V775.2 H878.29 V771.2 H879.89 V771.2 H881.48 V771.2 H883.08 V771.2 H884.68 V771.2 H886.28 V767.8 H887.88 V767.8 H889.47 V767.8 H891.07 V767.8 H892.67 V767.8 H894.27 V765 H895.87 V765 H897.46 V765 H899.06 V765 H900.66 V765 H902.26 V767.3 H903.85 V767.3 H905.45 V767.3 H907.05 V767.3 H908.65 V767.3 H910.25 V767.8 H911.84 V767.8 H913.44 V767.8 H915.04 V767.8 H916.64 V767.8 H918.23 V765.6 H919.83 V765.6 H921.43 V765.6 H923.03 V765.6 H924.63 V765.6 H926.22 V767.8 H927.82 V767.8 H929.42 V767.8 H931.02 V767.8 H932.61 V767.8 H934.21 V764.4 H935.81 V764.4 H937.41 V764.4 H939.01 V764.4 H940.6 V764.4 H942.2 V757.6 H943.8 V757.6 H945.4 V757.6 H947 V757.6 H948.59 V757.6 H950.19 V755.9 H951.79 V755.9 H953.39 V755.9 H954.98 V755.9 H956.58 V755.9 H958.18 V755.9 H959.78 V755.9 H961.38 V755.9 H962.97 V755.9 H964.57 V755.9 H966.17 V753.6 H967.77 V753.6 H969.36 V753.6 H970.96 V753.6 H972.56 V753.6 H974.16 V751.4 H975.76 V751.4 H977.35 V751.4 H978.95 V751.4 H980.55 V751.4 H982.15 V753.6 H983.74 V753.6 H985.34 V753.6 H986.94 V753.6 H988.54 V753.6 H990.14 V758.7 H991.73 V758.7 H993.33 V758.7 H994.93 V758.7 H996.53 V758.7 H998.13 V759.3 H999.72 V759.3 H1001.32 V759.3 H1002.92 V759.3 H1004.52 V759.3 H1006.11 V763.3 H1007.71 V763.3 H1009.31 V763.3 H1010.91 V763.3 H1012.51 V763.3 H1014.1 V769 H1015.7 V769 H1017.3 V769 H1018.9 V769 H1020.49 V769 H1022.09 V773.5 H1023.69 V773.5 H1025.29 V773.5 H1026.89 V773.5 H1028.48 V773.5 H1030.08 V778.6 H1031.68 V778.6 H1033.28 V778.6 H1034.87 V778.6 H1036.47 V778.6 H1038.07 V779.8 H1039.67 V779.8 H1041.27 V779.8 H1042.86 V779.8 H1044.46 V779.8 H1046.06 V778.6 H1047.66 V778.6 H1049.26 V778.6 H1050.85 V778.6 H1052.45 V778.6 H1054.05 V778 H1055.65 V778 H1057.24 V778 H1058.84 V778 H1060.44 V778 H1062.04 V778 H1063.64 V778 H1065.23 V778 H1066.83 V778 H1068.43 V778 H1070.03 V775.2 H1071.62 V775.2 H1073.22 V775.2 H1074.82 V775.2 H1076.42 V775.2 H1078.02 V771.2 H1079.61 V771.2 H1081.21 V771.2 H1082.81 V771.2 H1084.41 V771.2 H1086 V768.4 H1087.6 V768.4 H1089.2 V768.4 H1090.8 V768.4 H1092.4 V768.4 H1093.99 V766.7 H1095.59 V766.7 H1097.19 V766.7 H1098.79 V766.7 H1100.39 V766.7 H1101.98 V768.4 H1103.58 V768.4 H1105.18 V768.4 H1106.78 V768.4 H1108.37 V768.4 H1109.97 V766.1 H1111.57 V766.1 H1113.17 V766.1 H1114.77 V766.1 H1116.36 V766.1 H1117.96 V763.9 H1119.56 V763.9 H1121.16 V763.9 H1122.75 V763.9 H1124.35 V763.9 H1125.95 V762.7 H1127.55 V762.7 H1129.15 V762.7 H1130.74 V762.7 H1132.34 V762.7 H1133.94 V762.7 H1135.54 V762.7 H1137.13 V762.7 H1138.73 V762.7 H1140.33 V762.7 H1141.93 V760.4 H1143.53 V760.4 H1145.12 V760.4 H1146.72 V760.4 H1148.32 V760.4 H1149.92 V758.2 H1151.52 V758.2 H1153.11 V758.2 H1154.71 V758.2 H1156.31 V758.2 H1157.91 V754.8 H1159.5 V754.8 H1161.1 V754.8 H1162.7 V754.8 H1164.3 V754.8 H1165.9 V751.4 H1167.49 V751.4 H1169.09 V751.4 H1170.69 V751.4 H1172.29 V751.4 H1173.88 V753.1 H1175.48 V753.1 H1177.08 V753.1 H1178.68 V753.1 H1180.28 V753.1 H1181.87 V754.8 H1183.47 V754.8 H1185.07 V754.8 H1186.67 V754.8 H1188.26 V754.8 H1189.86 V758.7 H1191.46 V758.7 H1193.06 V758.7 H1194.66 V758.7 H1196.25 V758.7 H1197.85 V764.4 H1199.45 V764.4 H1201.05 V764.4 H1202.65 V764.4 H1204.24 V764.4 H1205.84 V769.5 H1207.44 V769.5 H1209.04 V769.5 H1210.63 V769.5 H1212.23 V769.5 H1213.83 V775.8 H1215.43 V775.8 H1217.03 V775.8 H1218.62 V775.8 H1220.22 V775.8 H1221.82 V780.9 H1223.42 V780.9 H1225.01 V780.9 H1226.61 V780.9 H1228.21 V780.9 H1229.81 V781.5 H1231.41 V781.5 H1233 V781.5 H1234.6 V781.5 H1236.2 V781.5" fill="none" stroke="#4589ff" stroke-width="1" stroke-dasharray="2 2"/></g>
+          <rect x="662" y="734" width="2" height="58" fill="#f4f4f4"/><rect x="925" y="734" width="2" height="58" fill="#f4f4f4"/>
+          </g>
+          <g class="a fade" style="--d:.5s">
+          <text class="axis-title" x="798" y="820" text-anchor="middle">Date and time</text>
+          <rect x="359" y="840" width="12" height="12" fill="#4589ff"/><text x="376" y="851">Predicted Batch Initiators</text>
+          <rect x="533" y="840" width="12" height="12" fill="#f4f4f4"/><text x="549" y="851">Actual Batch Initiators</text>
+          </g>
+        </svg>
+        <div class="ref"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Performance metrics ============ -->
+  <section class="shot shot--perf">
+    <div class="shot__head">
+      <h2 class="shot__name">Performance metrics: historical vs. AI-enabled runs</h2>
+      <div class="controls">
+        <button type="button" data-replay>Replay</button>
+        <button type="button" data-compare aria-pressed="false">Compare to screenshot</button>
+      </div>
+    </div>
+    <div class="viewport viewport--perf">
+      <div class="app app--perf stage" role="img" aria-label="Performance metrics modal in dark theme: six metric changes after autotuning, and CPU time for seven runs with AI-enabled periods highlighted">
+        <header class="hdr"><span class="hdr__name">AI Framework for IBM z/OS</span><div class="hdr__actions"><span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-signal"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span></div></header>
+        <nav class="rail"><span class="rail__item"><svg class="icon"><use href="#i-home"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-network"/></svg></span><span class="rail__rule"></span><span class="rail__item rail__item--active"><svg class="icon"><use href="#i-cycle"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-activity"/></svg></span></nav>
+        <span class="page-panel" style="top:65px; height:180px"></span>
+        <span class="page-panel" style="top:262px; height:640px"></span>
+        <div class="overlay a"></div>
+
+        <div class="modal a">
+          <!-- modal coordinates below are relative to the modal (left 74, top 65) -->
+          <h3 class="m-title abs" style="left:33px; top:24.5px">Performance metrics</h3>
+          <p class="m-desc abs" style="left:33px; top:58.5px; line-height:20px">Average of the last 7 days of data across all autotuned job sets, compared against initial statistics.</p>
+          <span class="modal__close" style="right:0; top:0"><svg class="icon"><use href="#i-close"/></svg></span>
+          <span class="hr" style="left:0; right:0; top:103px"></span>
+          <span class="hr" style="left:0; right:0; top:235px"></span>
+          <div class="kpi a" style="--d:0.35s; left:0px; width:200px">
+            <span class="kpi__label m-label" style="left:49px">CPU time</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-down a pop" style="--d:0.85s" viewBox="0 0 14 12"><polygon points="0,0 14,0 7,12"/></svg><span>-<span class="count" style="--to:25; --d:0.55s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">20s</span>&rarr;<span class="tag tag--green">15s</span></span>
+          </div>
+          <span class="vr" style="left:200px; top:103px; height:132px"></span>
+          <div class="kpi a" style="--d:0.43s; left:200px; width:206px">
+            <span class="kpi__label m-label" style="left:49px">Elapsed time</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-down a pop" style="--d:0.93s" viewBox="0 0 14 12"><polygon points="0,0 14,0 7,12"/></svg><span>-<span class="count" style="--to:33; --d:0.63s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">120s</span>&rarr;<span class="tag tag--green">80s</span></span>
+          </div>
+          <span class="vr" style="left:406px; top:103px; height:132px"></span>
+          <div class="kpi a" style="--d:0.51s; left:406px; width:194px">
+            <span class="kpi__label m-label" style="left:49px">Heap 31 segments</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-down a pop" style="--d:1.01s" viewBox="0 0 14 12"><polygon points="0,0 14,0 7,12"/></svg><span>-<span class="count" style="--to:17; --d:0.71s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">48</span>&rarr;<span class="tag tag--green">40</span></span>
+          </div>
+          <span class="vr" style="left:600px; top:103px; height:132px"></span>
+          <div class="kpi a" style="--d:0.59s; left:600px; width:193px">
+            <span class="kpi__label m-label" style="left:49px">Heap 64 segments</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-up a pop" style="--d:1.09s" viewBox="0 0 14 12"><polygon points="7,0 14,12 0,12"/></svg><span>+<span class="count" style="--to:15; --d:0.79s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">32</span>&rarr;<span class="tag tag--green">38</span></span>
+          </div>
+          <span class="vr" style="left:793px; top:103px; height:132px"></span>
+          <div class="kpi a" style="--d:0.67s; left:793px; width:196px">
+            <span class="kpi__label m-label" style="left:49px">Latch wait events</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-down a pop" style="--d:1.17s" viewBox="0 0 14 12"><polygon points="0,0 14,0 7,12"/></svg><span>-<span class="count" style="--to:50; --d:0.87s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">47</span>&rarr;<span class="tag tag--green">26</span></span>
+          </div>
+          <span class="vr" style="left:989px; top:103px; height:132px"></span>
+          <div class="kpi a" style="--d:0.75s; left:989px; width:214px">
+            <span class="kpi__label m-label" style="left:49px">Heap64 High Water</span>
+            <span class="kpi__value" style="left:51px"><svg class="kpi__tri tri-down a pop" style="--d:1.25s" viewBox="0 0 14 12"><polygon points="0,0 14,0 7,12"/></svg><span>-<span class="count" style="--to:50; --d:0.95s"></span>%</span></span>
+            <span class="kpi__tags" style="left:49px"><span class="tag tag--gray">47mb</span>&rarr;<span class="tag tag--green">26mb</span></span>
+          </div>
+
+          <div class="a fade" style="--d:.9s">
+            <span class="tb-label abs" style="left:33px; top:274.5px">Job set</span>
+            <span class="abs" style="left:105px; top:274.5px">JCLID1.9A7B3C2D</span>
+            <svg class="icon abs" style="left:246px; top:277px"><use href="#i-chevron-down"/></svg>
+            <span class="tb-label abs" style="left:311px; top:274.5px">Metric</span>
+            <span class="abs" style="left:377px; top:274.5px">CPU</span>
+            <svg class="icon abs" style="left:421px; top:277px"><use href="#i-chevron-down"/></svg>
+            <svg class="icon abs" style="left:1039px; top:276px"><use href="#i-maximize"/></svg>
+            <svg class="icon abs" style="left:1072px; top:276px"><use href="#i-overflow"/></svg>
+            <span class="switcher"><span class="on"><svg class="icon"><use href="#i-scatter"/></svg></span><span><svg class="icon"><use href="#i-table"/></svg></span></span>
+          </div>
+        </div>
+
+        <svg class="chart" width="1333" height="843" aria-hidden="true">
+          <g class="a fade" style="--d:.9s">
+          <g class="grid">
+          <line x1="296" y1="407" x2="296" y2="684"/>
+          <line x1="434" y1="407" x2="434" y2="684"/>
+          <line x1="569" y1="407" x2="569" y2="684"/>
+          <line x1="702" y1="407" x2="702" y2="684"/>
+          <line x1="837" y1="407" x2="837" y2="684"/>
+          <line x1="971" y1="407" x2="971" y2="684"/>
+          <line x1="1109" y1="407" x2="1109" y2="684"/>
+          <line x1="161" y1="667.8" x2="1243" y2="667.8"/>
+          <line x1="161" y1="635.0" x2="1243" y2="635.0"/>
+          <line x1="161" y1="602.3" x2="1243" y2="602.3"/>
+          <line x1="161" y1="569.5" x2="1243" y2="569.5"/>
+          <line x1="161" y1="536.7" x2="1243" y2="536.7"/>
+          <line x1="161" y1="503.9" x2="1243" y2="503.9"/>
+          <line x1="161" y1="471.1" x2="1243" y2="471.1"/>
+          <line x1="161" y1="438.4" x2="1243" y2="438.4"/>
+          <line x1="161" y1="405.6" x2="1243" y2="405.6"/>
+          </g>
+          <line class="axis" x1="161" y1="407" x2="161" y2="684"/><line class="axis" x1="161" y1="684" x2="1243" y2="684"/>
+          <text x="157" y="704.6" text-anchor="end">0</text>
+          <text x="157" y="671.8" text-anchor="end">10</text>
+          <text x="157" y="639.0" text-anchor="end">20</text>
+          <text x="157" y="606.3" text-anchor="end">30</text>
+          <text x="157" y="573.5" text-anchor="end">40</text>
+          <text x="157" y="540.7" text-anchor="end">50</text>
+          <text x="157" y="507.9" text-anchor="end">60</text>
+          <text x="157" y="475.1" text-anchor="end">70</text>
+          <text x="157" y="442.4" text-anchor="end">80</text>
+          <text x="157" y="409.6" text-anchor="end">90</text>
+          <text x="296" y="705" text-anchor="middle">Run 1</text><text x="296" y="721" text-anchor="middle">6/11/25 11:09</text>
+          <text x="434" y="705" text-anchor="middle">Run 2</text><text x="434" y="721" text-anchor="middle">6/18/25 11:09</text>
+          <text x="569" y="705" text-anchor="middle">Run 3</text><text x="569" y="721" text-anchor="middle">6/25/25 11:09</text>
+          <text x="702" y="705" text-anchor="middle">Run 4</text><text x="702" y="721" text-anchor="middle">7/2/25 11:09</text>
+          <text x="837" y="705" text-anchor="middle">Run 5</text><text x="837" y="721" text-anchor="middle">7/9/25 11:09</text>
+          <text x="971" y="705" text-anchor="middle">Run 6</text><text x="971" y="721" text-anchor="middle">7/16/25 11:09</text>
+          <text x="1109" y="705" text-anchor="middle">Run 7</text><text x="1109" y="721" text-anchor="middle">7/23/25 11:09</text>
+          <text class="axis-title" x="702" y="746" text-anchor="middle">Date and time</text>
+          <text class="axis-title" x="120" y="545" text-anchor="middle" transform="rotate(-90 120 545)">CPU time (seconds)</text>
+          <rect x="107" y="768" width="12" height="12" fill="#be95ff"/><text x="123" y="779">CPU time</text>
+          <rect x="193" y="768" width="12" height="12" fill="#78a9ff"/><text x="209" y="779">Enabled periods</text>
+          </g>
+          <defs>
+          <linearGradient id="period-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a9ff" stop-opacity="0"/><stop offset="1" stop-color="#78a9ff" stop-opacity=".16"/></linearGradient>
+          <linearGradient id="period-glow" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#78a9ff" stop-opacity="0"/><stop offset="1" stop-color="#78a9ff" stop-opacity=".3"/></linearGradient>
+          </defs>
+          <rect class="period" x="225" y="407" width="277" height="277"/>
+          <rect class="period-glow" x="225" y="407" width="277" height="277"/>
+          <rect class="period" x="776" y="407" width="405" height="277"/>
+          <rect class="period-glow" x="776" y="407" width="405" height="277"/>
+          <circle class="dot a pop" style="--d:1.5s" cx="296.1" cy="653.8" r="7"/>
+          <circle class="dot a pop" style="--d:1.59s" cx="433.6" cy="622.1" r="7"/>
+          <circle class="dot a pop" style="--d:1.68s" cx="568.6" cy="497.1" r="7"/>
+          <circle class="dot a pop" style="--d:1.77s" cx="701.8" cy="468.8" r="7"/>
+          <circle class="dot a pop" style="--d:1.86s" cx="837.3" cy="642.8" r="7"/>
+          <circle class="dot a pop" style="--d:1.95s" cx="971.2" cy="620.6" r="7"/>
+          <circle class="dot a pop" style="--d:2.04s" cx="1108.8" cy="634.5" r="7"/>
+          <circle class="hit" data-i="0" cx="296.1" cy="653.8" r="16"/>
+          <circle class="hit" data-i="1" cx="433.6" cy="622.1" r="16"/>
+          <circle class="hit" data-i="2" cx="568.6" cy="497.1" r="16"/>
+          <circle class="hit" data-i="3" cx="701.8" cy="468.8" r="16"/>
+          <circle class="hit" data-i="4" cx="837.3" cy="642.8" r="16"/>
+          <circle class="hit" data-i="5" cx="971.2" cy="620.6" r="16"/>
+          <circle class="hit" data-i="6" cx="1108.8" cy="634.5" r="16"/>
+        </svg>
+        <div class="tip" aria-hidden="true">
+          <div class="tip__row"><span data-k="run"></span><span data-k="date"></span></div>
+          <div class="tip__row"><span>CPU time (seconds)</span><span data-k="cpu"></span></div>
+          <div class="tip__row tip__row--group"><span>Metric</span><span>CPU time</span></div>
+          <div class="tip__row"><span>Enabled period</span><span data-k="ai"></span></div>
+        </div>
+        <div class="ref"></div>
+      </div>
+    </div>
+  </section>
+  <!-- ============ Job set details (Trust before automation) ============ -->
+  <section class="shot shot--trust">
+    <div class="shot__head">
+      <h2 class="shot__name">Job set details: autotuning recommendations</h2>
+      <div class="controls">
+        <button type="button" data-replay hidden>Replay</button>
+        <button type="button" data-compare aria-pressed="false">Compare to screenshot</button>
+      </div>
+    </div>
+    <div class="viewport viewport--trust">
+      <div class="app app--trust stage" role="region" aria-label="Job set details modal in dark theme for PAYPROC1: autotuning recommendations by job step. Rows expand to show proposed runtime settings.">
+        <header class="hdr"><span class="hdr__name">AI Framework for IBM z/OS</span><div class="hdr__actions"><span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-signal"/></svg></span><span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span></div></header>
+        <nav class="rail"><span class="rail__item"><svg class="icon"><use href="#i-home"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-network"/></svg></span><span class="rail__rule"></span><span class="rail__item rail__item--active"><svg class="icon"><use href="#i-cycle"/></svg></span><span class="rail__rule"></span><span class="rail__item"><svg class="icon"><use href="#i-activity"/></svg></span></nav>
+        <span class="page-panel" style="top:65px; height:180px"></span>
+        <span class="page-panel" style="top:262px; height:640px"></span>
+        <div class="overlay"></div>
+        <div class="modal">
+          <!-- modal coordinates below are relative to the modal (left 65, top 70) -->
+          <span class="m-label abs" style="left:33px; top:25px">Job set details</span>
+          <h3 class="t-big abs" style="left:33px; top:45px">PAYPROC1</h3>
+          <span class="modal__close" style="right:0; top:0"><svg class="icon"><use href="#i-close"/></svg></span>
+
+          <span class="m-label abs" style="left:33px; top:106px">Opportunity</span>
+          <span class="t-val abs" style="left:33px; top:126.5px"><span class="tag tag--sans tag--green">High</span></span>
+          <span class="m-label abs" style="left:143px; top:106px">Autotuning status</span>
+          <span class="t-val abs" style="left:143px; top:126.5px"><svg class="icon st-off"><use href="#i-disabled"/></svg>Disabled</span>
+          <span class="m-label abs" style="left:286px; top:106px">CPU time</span>
+          <span class="t-val abs" style="left:286px; top:126.5px">20s</span>
+          <span class="m-label abs" style="left:380px; top:106px">Performance flags</span>
+          <span class="t-val abs" style="left:380px; top:126.5px"><svg class="icon st-warn"><use href="#i-warning"/></svg>3 flags</span>
+          <span class="hr" style="left:0; right:0; top:171px"></span>
+
+          <h4 class="t-h abs" style="left:33px; top:194.5px">Autotuning recommendations</h4>
+          <p class="m-desc abs" style="left:33px; top:226.5px; line-height:20px">Shown are all recommendations generated for this job set. Expand job step rows to view proposed runtime settings.</p>
+          <span class="m-label abs" style="left:33px; top:265px">Overview</span>
+          <span class="t-val abs" style="left:33px; top:286.5px">21 recommendations / 8 job steps</span>
+          <span class="m-label abs" style="left:289px; top:265px">Last updated</span>
+          <span class="t-val abs" style="left:289px; top:286.5px">May 10, 2025, 02:15 PM</span>
+          <svg class="icon abs" style="left:1121px; top:344px"><use href="#i-search"/></svg>
+          <svg class="icon abs" style="left:1170px; top:344px"><use href="#i-download"/></svg>
+
+          <div class="ttable">
+            <div class="ttr ttr--head"><span><svg class="icon"><use href="#i-chevron-down"/></svg></span><span>Step #</span><span>Job step</span><span>PGM</span><span>31-bit PGM</span><span>64-bit PGM</span><span>Performance flags</span></div>
+            <div class="trow is-open">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="true"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>1</span><span>INITINIT</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-flag"><use href="#i-check-outline"/></svg>None</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+            <div class="trow">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="false"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>2</span><span>INITINIT, STEP2</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-flag"><use href="#i-check-outline"/></svg>None</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+            <div class="trow">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="false"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>5</span><span>INITINIT</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-warn"><use href="#i-warning"/></svg>DEBUG, HEAPCHK</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+            <div class="trow">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="false"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>6</span><span>INITINIT, STEP2</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-flag"><use href="#i-check-outline"/></svg>None</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+            <div class="trow">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="false"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>7</span><span>INITINIT</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-warn"><use href="#i-warning"/></svg>DEBUG, HEAPCHK</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+            <div class="trow">
+              <div class="ttr" role="button" tabindex="0" aria-expanded="false"><span><svg class="icon chev"><use href="#i-chevron-down"/></svg></span><span>8</span><span>INITINIT, STEP2</span><span>CEERUSD</span><span>PGM1</span><span>PGM2</span><span><svg class="icon st-flag"><use href="#i-check-outline"/></svg>None</span></div>
+              <div class="rec-wrap"><div class="rec-clip"><div class="rec">
+                <span class="rec__base"></span><span class="rec__glow"></span>
+                <div class="rec__item" style="left:65px"><span class="m-label">HEAP <svg class="icon" style="width:12px;height:12px"><use href="#i-error"/></svg></span>
+                  <div class="rec__tags"><span class="tag tag--gray">256KB/128KB</span>&rarr;<span class="tag tag--green">512KB/256KB</span></div></div>
+                <div class="rec__item" style="left:332px"><span class="m-label">HEAP64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">4MB/2MB</span>&rarr;<span class="tag tag--green">8MB/4MB</span></div></div>
+                <div class="rec__item" style="left:537px"><span class="m-label">HEAPPOOLS64</span>
+                  <div class="rec__tags"><span class="tag tag--gray">OFF</span>&rarr;<span class="tag tag--green">ALIGN</span></div></div>
+              </div></div></div>
+            </div>
+          </div>
+
+          <div class="tfoot"><span class="ghost">Close</span><span class="sec">Exclude</span><span class="pri">Enable autotuning</span></div>
+        </div>
+        <div class="ref"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var still = /[?&]still\b/.test(location.search);
+  if (!still) document.documentElement.classList.add('js');
+
+  document.querySelectorAll('.shot').forEach(function (shot) {
+    var viewport = shot.querySelector('.viewport');
+    var stage = shot.querySelector('.stage');
+
+    function fit() { stage.style.setProperty('--s', viewport.clientWidth / 1333); }
+    fit();
+    new ResizeObserver(fit).observe(viewport);
+
+    function play() {
+      stage.classList.remove('play');
+      void stage.offsetWidth;
+      stage.classList.add('play');
+    }
+
+    shot.querySelector('[data-replay]').addEventListener('click', play);
+    var compare = shot.querySelector('[data-compare]');
+    compare.addEventListener('click', function () {
+      compare.setAttribute('aria-pressed', stage.classList.toggle('comparing'));
+    });
+
+    // Carbon-style tooltip on the Performance metrics dots (values read off the original chart)
+    var tip = stage.querySelector('.tip');
+    if (tip) {
+      var data = [
+        ['Run 1', '6/11/25 11:09', 14, 'Yes'], ['Run 2', '6/18/25 11:09', 24, 'Yes'],
+        ['Run 3', '6/25/25 11:09', 62, 'No'],  ['Run 4', '7/2/25 11:09', 71, 'No'],
+        ['Run 5', '7/9/25 11:09', 18, 'Yes'],  ['Run 6', '7/16/25 11:09', 24, 'Yes'],
+        ['Run 7', '7/23/25 11:09', 20, 'Yes']
+      ];
+      var dots = stage.querySelectorAll('.dot');
+      stage.querySelectorAll('.hit').forEach(function (hit) {
+        var i = +hit.dataset.i, dot = dots[i];
+        hit.addEventListener('mouseenter', function () {
+          var d = data[i];
+          tip.querySelector('[data-k=run]').textContent = d[0];
+          tip.querySelector('[data-k=date]').textContent = d[1];
+          tip.querySelector('[data-k=cpu]').textContent = d[2];
+          tip.querySelector('[data-k=ai]').textContent = d[3];
+          dot.classList.add('is-hot');
+          var cx = +hit.getAttribute('cx'), cy = +hit.getAttribute('cy');
+          var w = tip.offsetWidth, hgt = tip.offsetHeight;
+          var left = cx + 16 + w > 1243 ? cx - 16 - w : cx + 16;   // flip near the right edge
+          tip.style.left = left + 'px';
+          tip.style.top = Math.max(407, Math.min(684 - hgt, cy - hgt / 2)) + 'px';
+          tip.classList.add('is-on');
+        });
+        hit.addEventListener('mouseleave', function () { dot.classList.remove('is-hot'); tip.classList.remove('is-on'); });
+      });
+    }
+
+    // Job set details: rows open and close, one at a time (opening one closes the other)
+    var rows = stage.querySelectorAll('.trow');
+    rows.forEach(function (row) {
+      var head = row.querySelector('.ttr');
+      head.addEventListener('click', function () {
+        var open = !row.classList.contains('is-open');
+        rows.forEach(function (r) {
+          var on = r === row && open;
+          r.classList.toggle('is-open', on);
+          r.querySelector('.ttr').setAttribute('aria-expanded', on);
+        });
+      });
+      head.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); }
+      });
+    });
+
+    if (still) return;
+    var played = false, steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+      new IntersectionObserver(function (entries) {
+        var e = entries[0];
+        // Freeze every animation while the screen is out of view.
+        stage.classList.toggle('paused', !e.isIntersecting);
+        // Play the intro once it's 60% in view (or fills 60% of a short window).
+        var winH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+        if (!played && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= winH * 0.6)) {
+          played = true; play();
+        }
+      }, { threshold: steps }).observe(viewport);
+    });
+  });
+})();
+</script>
+</body>
+</html>

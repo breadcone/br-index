@@ -4,20 +4,39 @@
     {
       "name": "site",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8123"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8123"
+      ],
       "port": 8123
     },
     {
       "name": "site-scratch",
       "runtimeExecutable": "/bin/sh",
-      "runtimeArgs": ["-c", "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-AH0uU2/82413eda-30dd-4287-a965-186eb6116ee7/scratchpad/site && exec python3 -m http.server 8125"],
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-AH0uU2/82413eda-30dd-4287-a965-186eb6116ee7/scratchpad/site && exec python3 -m http.server 8125"
+      ],
       "port": 8125
     },
     {
       "name": "site-scratch-2",
       "runtimeExecutable": "/bin/sh",
-      "runtimeArgs": ["-c", "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-4EAEGK/6a677a27-3aa4-4a16-8c72-12d786077067/scratchpad/site && exec python3 -m http.server 8124"],
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-4EAEGK/6a677a27-3aa4-4a16-8c72-12d786077067/scratchpad/site && exec python3 -m http.server 8124"
+      ],
       "port": 8124
+    },
+    {
+      "name": "proto-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-d934j1/0b4ce683-5d3c-4958-ab61-045db5899a51/scratchpad/site && exec python3 -m http.server 8127"
+      ],
+      "port": 8127
     }
   ]
 }

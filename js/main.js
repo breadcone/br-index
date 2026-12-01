@@ -152,7 +152,7 @@ function pagePath(path) {
       var name = m.title.replace(/^\//, "");
       return { text: m.title, html: '<span class="index-cell__slash">/</span><span class="site-section">' + name + "</span>", href: m.home };
     });
-    return group("Related entries", items, true).replace('class="index-sec index-sec--compact"', 'class="index-sec index-sec--compact index-sec--related"');
+    return group("Also filed under", items, true).replace('class="index-sec index-sec--compact"', 'class="index-sec index-sec--compact index-sec--related"');
   }
   function buildPanel(menu, withTitle) {
     menu = menu || INDEX;
@@ -167,18 +167,68 @@ function pagePath(path) {
     );
   }
 
-  // Header label: "br-index/…" is a plain link to that portfolio's
-  // homepage (each page's HTML sets the address). The dropdown of the other
-  // portfolios and its chevron were removed; their styles are kept in
-  // css/styles.css (.site-switch__menu, .site-switch__chevron). The wrapper
-  // only keeps the label centered in the header.
+  // Section switcher: hovering the "br-index/…" label in the header (or
+  // tapping it on a touch screen) drops down the other two portfolios. Built here so every page stays in sync.
   (function () {
     var nameLink = document.querySelector(".site-header__name");
     if (!nameLink) return;
+    var SECTIONS = [
+      { text: "br-index/design", href: "index.html" },
+      { text: "br-index/ceramics", href: "ceramics.html" },
+      { text: "br-index/orchids", href: "orchids.html" }
+    ];
+    var current = nameLink.textContent.trim();
     var wrap = document.createElement("div");
     wrap.className = "site-switch";
     nameLink.parentNode.insertBefore(wrap, nameLink);
     wrap.appendChild(nameLink);
+    nameLink.setAttribute("aria-haspopup", "true");
+    var list = document.createElement("ul");
+    list.className = "site-switch__menu";
+    list.innerHTML = SECTIONS.filter(function (s) { return s.text !== current; }).map(function (s) {
+      var name = s.text.replace("br-index/", "");
+      return '<li><a data-oval href="' + url(s.href) + '">br-index/<span class="site-section">' + name + "</span></a></li>";
+    }).join("");
+    wrap.appendChild(list);
+
+    // Touch screens have no hover, so a tap on the label opens and closes
+    // the dropdown. Tapping anywhere outside closes it.
+    var touch = window.matchMedia("(hover: none), (max-width: 800px)");
+    function setSwitchOpen(open) {
+      wrap.classList.toggle("is-open", open);
+      nameLink.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    nameLink.addEventListener("click", function (e) {
+      if (!touch.matches) return;
+      e.preventDefault();
+      setSwitchOpen(!wrap.classList.contains("is-open"));
+    });
+    document.addEventListener("click", function (e) {
+      if (!wrap.contains(e.target)) setSwitchOpen(false);
+    });
+
+    // Phones only (shown by the CSS): a chevron after the label, hinting
+    // at the dropdown. The label itself is plain text and appears right away.
+    var section = nameLink.querySelector(".site-section");
+    if (section) {
+      var chevron = document.createElement("img");
+      chevron.className = "icon site-switch__chevron";
+      chevron.src = url("images/icons/chevron-down.svg");
+      chevron.alt = "";
+      section.parentNode.insertBefore(chevron, section.nextSibling);
+    }
+
+    // Make the label cell as wide as the widest portfolio name, so the
+    // dropdown below it is exactly the same width. Re-measured once the
+    // fonts load and whenever the window changes size.
+    function matchWidths() {
+      wrap.style.width = "";
+      var widest = Math.max(nameLink.offsetWidth, list.offsetWidth);
+      wrap.style.width = widest + "px";
+    }
+    matchWidths();
+    if (document.fonts) document.fonts.ready.then(matchWidths);
+    window.addEventListener("resize", matchWidths);
   })();
 
   var trigger = document.querySelector(".site-header__index");
@@ -475,6 +525,23 @@ function pagePath(path) {
 
     fit(svg);
     if (observer) observer.observe(svg);
+  }
+
+  // Orchids page only: one shared brown-to-magenta gradient that every oval
+  // there strokes with (css/styles.css, .theme-dark .oval path)
+  if (document.body.classList.contains("theme-dark")) {
+    var defs = document.createElementNS(SVG_NS, "svg");
+    defs.setAttribute("aria-hidden", "true");
+    defs.setAttribute("width", "0");
+    defs.setAttribute("height", "0");
+    defs.style.position = "absolute";
+    defs.innerHTML =
+      '<defs><linearGradient id="oval-orchid" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#b9824f"/>' +
+      '<stop offset="0.5" stop-color="#8e64ae"/>' +
+      '<stop offset="1" stop-color="#7c6cf0"/>' +
+      "</linearGradient></defs>";
+    document.body.appendChild(defs);
   }
 
   document.querySelectorAll("[data-oval]").forEach(addOval);

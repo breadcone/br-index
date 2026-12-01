@@ -1946,6 +1946,24 @@ a.work-squares__item:focus-visible {
   height: auto;
 }
 
+/* A live prototype embedded in a panel (AI Framework hero). The iframe is
+   sized to the prototype's own shape so nothing inside it scrolls. */
+.cs-panel .cs-embed {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1333 / 1259;
+  border: 0;
+}
+
+/* Section 1 To-be screens (prototypes/ai-framework-tobe) */
+.cs-panel .cs-embed--wlm { aspect-ratio: 1333 / 740; }
+.cs-panel .cs-embed--le  { aspect-ratio: 1333 / 789; }
+
+/* Section 2 chart modals (prototypes/ai-framework-charts) */
+.cs-panel .cs-embed--sim  { aspect-ratio: 1333 / 888; }
+.cs-panel .cs-embed--perf { aspect-ratio: 1333 / 843; }
+.cs-panel .cs-embed--trust { aspect-ratio: 1333 / 833; }
+
 .cs-caption {
   margin: var(--text-small) 0 calc(var(--text-small) * 2.6);
   font-size: max(14.5px, var(--cs-rem));
@@ -2292,6 +2310,11 @@ a.work-squares__item:focus-visible {
 .case-study--v2 .cs-media .cs-panel img:not(:focus-visible) {
   outline: 1px solid #c6c6c6; /* Carbon Gray 30 */
   outline-offset: -1px;
+}
+
+/* AI Framework hero: the mainframe image sits without the inside border */
+.case-study--v2 .cs-media .cs-panel img.cs-img--no-border:not(:focus-visible) {
+  outline: none;
 }
 
 /* Images stacked in one panel sit at the same half gap everywhere */
@@ -4109,6 +4132,13 @@ html:not(.js) .view-toggle {
   --line: 1px solid var(--color-line);
 }
 
+/* Hover ovals and the intro circle ("orchid collector"): a light brown to
+   magenta gradient instead of blue, from a Cattleya's spotted petals and lip
+   (the gradient itself is defined once in js/main.js) */
+.theme-dark .oval path {
+  stroke: url(#oval-orchid);
+}
+
 /* Arrow icons are black SVGs. On the dark page they are flipped to white.
    The hover rules already flip them (to white on the blue fill), so they
    stay correct. */
@@ -4130,7 +4160,34 @@ html:not(.js) .view-toggle {
 /* The moving highlight on the orb: turned down to about a third of its
    light-theme strength, so it reads as a soft sheen on the dark glass */
 .theme-dark .orb-photo__light {
-  opacity: 0.35;
+  opacity: 0.5;
+}
+
+/* The main band of light on the orchids orb: a light brown to magenta
+   gradient, pulled from the spotted petals and the lip of a Cattleya (made
+   lighter). The colors are a fixed gradient; the band's arc shape and soft
+   ends are now two masks laid over each other, so the band still moves and
+   bends with the mouse exactly as before. */
+.theme-dark .orb-photo__light::before {
+  background: linear-gradient(160deg, #e2c19c 15%, #d9a0b4 50%, #ee8fe6 85%);
+  -webkit-mask-image:
+    radial-gradient(circle var(--hr) at var(--hcx) var(--hy),
+      transparent calc(var(--hr) - var(--ht) * 2.2),
+      rgb(0 0 0 / 0.35) calc(var(--hr) - var(--ht)),
+      #000 var(--hr),
+      rgb(0 0 0 / 0.35) calc(var(--hr) + var(--ht)),
+      transparent calc(var(--hr) + var(--ht) * 2.2)),
+    radial-gradient(ellipse calc(20% * var(--fs)) 21% at var(--hx) var(--hy), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
+  mask-image:
+    radial-gradient(circle var(--hr) at var(--hcx) var(--hy),
+      transparent calc(var(--hr) - var(--ht) * 2.2),
+      rgb(0 0 0 / 0.35) calc(var(--hr) - var(--ht)),
+      #000 var(--hr),
+      rgb(0 0 0 / 0.35) calc(var(--hr) + var(--ht)),
+      transparent calc(var(--hr) + var(--ht) * 2.2)),
+    radial-gradient(ellipse calc(20% * var(--fs)) 21% at var(--hx) var(--hy), #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 /* The light under the orb is off: the moving patch of light (the caustic)
