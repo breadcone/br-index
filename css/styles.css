@@ -1266,6 +1266,9 @@ a.work-squares__item:focus-visible {
 
 .type-char.is-done::after {
   animation: caret-blink 1000ms steps(1) infinite;
+  /* Blink on its own layer, so Chrome doesn't redraw the page (and reset
+     the mouse cursor over links) every time the caret turns on or off. */
+  will-change: opacity;
 }
 
 @keyframes caret-blink {
@@ -2737,8 +2740,12 @@ a.work-squares__item:focus-visible {
     visibility 0s;
 }
 
+/* An open Contents menu sits on top of an open popup, on every screen size */
+.index-open .index-overlay {
+  z-index: 71;
+}
+
 @media (hover: none), (max-width: 800px) {
-  .index-open .index-overlay,
   .site-header:has(.site-switch.is-open) {
     z-index: 71;
   }
@@ -3208,7 +3215,8 @@ html:not(.js) .view-toggle {
   color: var(--color-accent);
 }
 
-/* Keyboard focus: a thin blue underline instead */
+/* Hover and keyboard focus: a thin blue underline instead */
+.site-switch > .site-header__name:hover,
 .site-switch > .site-header__name:focus-visible {
   outline: none;
   text-decoration: underline;
@@ -4146,43 +4154,106 @@ html:not(.js) .view-toggle {
   }
 }
 
-/* Ceramics and orchids (.lightbox--band, set in js/main.js): the whole
-   popup fades in as a gradient, top first, then down. The mask is a tall black-to-clear gradient; sliding it up sweeps
-   the visible part from the top edge to the bottom. Replaces the
-   grow-from-center box used by other popups. */
+/* Ceramics and orchids (.lightbox--band, set in js/main.js): opens like
+   the page load. First only the black lines band in from the top down
+   behind a soft band, empty inside; then the white fill and content (photo,
+   details, thumbnails) band in under them the same way. Closing runs it
+   backwards: the content bands out, then the lines.
+   How: each part is masked as one piece (so the fill and photo fade
+   together, with no lighter band where they overlap) by two soft bands:
+   --band-c reveals everything, and --band-l reveals only the 1px strips
+   along the edges where the lines are. The two are registered below so
+   they can each have their own timing.
+   Replaces the grow-from-center box used by other popups. */
+@property --band-l {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@property --band-c {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
 .lightbox.lightbox--band {
-  --band-time: 420ms;
+  --band-time: 460ms; /* the whole close (keeps the popup up until done) */
 }
 
 .lightbox.lightbox--ceramics {
   transition: visibility 0s linear var(--band-time); /* stay up for the whole fade out */
 }
 
-.lightbox.lightbox--band .lightbox__frame {
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
-  -webkit-mask-size: 100% 250%;
-  mask-size: 100% 250%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: 0 100%;
-  mask-position: 0 100%;
-  transition:
-    -webkit-mask-position var(--band-time) ease-in,
-    mask-position var(--band-time) ease-in;
+/* The outline is the box's own 1px border (the ::before frame sits right
+   on it, full size), so the edge strips cover it exactly */
+.lightbox.lightbox--band .lightbox__box::before,
+.lightbox-open .lightbox.lightbox--band .lightbox__box::before {
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transition: none;
 }
 
-.lightbox-open .lightbox.lightbox--band .lightbox__frame {
-  -webkit-mask-position: 0 0;
-  mask-position: 0 0;
+/* Mask layers, top first: content band; lines band, kept only where it
+   meets the edge strips below it (intersect); the four edge strips. */
+.lightbox.lightbox--band .lightbox__box {
+  clip-path: none;
+  --band-l: 100%;
+  --band-c: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 250%, 100% 250%, 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  mask-size: 100% 250%, 100% 250%, 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+  -webkit-mask-position: 0 var(--band-c), 0 var(--band-l), 0 0, 0 100%, 0 0, 100% 0;
+  mask-position: 0 var(--band-c), 0 var(--band-l), 0 0, 0 100%, 0 0, 100% 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over, source-in, source-over, source-over, source-over, source-over;
+  mask-composite: add, intersect, add, add, add, add;
   transition:
-    -webkit-mask-position var(--band-time) ease-out,
-    mask-position var(--band-time) ease-out;
+    --band-c 260ms ease-in,
+    --band-l 200ms ease-in 200ms;
+}
+
+/* Desktop: the thumbnail column beside the box. Its lines are its top,
+   right and bottom edges (the box draws the shared left one). */
+.lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs {
+  translate: none;
+  clip-path: none;
+  --band-l: 100%;
+  --band-c: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(to bottom, #000 40%, transparent 60%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 250%, 100% 250%, 100% 1px, 100% 1px, 1px 100%;
+  mask-size: 100% 250%, 100% 250%, 100% 1px, 100% 1px, 1px 100%;
+  -webkit-mask-position: 0 var(--band-c), 0 var(--band-l), 0 0, 0 100%, 100% 0;
+  mask-position: 0 var(--band-c), 0 var(--band-l), 0 0, 0 100%, 100% 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over, source-in, source-over, source-over, source-over;
+  mask-composite: add, intersect, add, add, add;
+  transition:
+    --band-c 260ms ease-in,
+    --band-l 200ms ease-in 200ms;
+}
+
+/* Open: lines band in (320ms), then the content under them (from 240ms,
+   420ms), the same timing as the page load */
+.lightbox-open .lightbox.lightbox--band .lightbox__box,
+.lightbox-open .lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs {
+  clip-path: none;
+  --band-l: 0%;
+  --band-c: 0%;
+  transition:
+    --band-l 320ms ease-out,
+    --band-c 420ms ease-out 240ms;
 }
 
 /* Lets the page snap the popup to its closed look with no animation
    (js/main.js), so the first opening after page load still runs. */
-.lightbox--snap .lightbox__frame {
+.lightbox--snap .lightbox__frame,
+.lightbox--snap .lightbox__box,
+.lightbox--snap .lightbox__frame > .lightbox__thumbs {
   transition: none !important;
 }
 
@@ -4192,24 +4263,12 @@ html:not(.js) .view-toggle {
   }
 }
 
-.lightbox.lightbox--band .lightbox__box,
-.lightbox-open .lightbox.lightbox--band .lightbox__box {
-  clip-path: none;
-  transition: none;
-}
-
-.lightbox.lightbox--band .lightbox__box::before,
-.lightbox-open .lightbox.lightbox--band .lightbox__box::before {
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  transition: none;
-}
-
-.lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs,
-.lightbox-open .lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs {
-  translate: none;
-  clip-path: none;
-  transition: none;
+/* Reduced motion: no drawing or banding, the popup just appears */
+@media (prefers-reduced-motion: reduce) {
+  .lightbox.lightbox--band .lightbox__box,
+  .lightbox.lightbox--band .lightbox__frame > .lightbox__thumbs {
+    transition: none !important;
+  }
 }
 
 /* The selected ceramics thumbnail is marked by opacity. Keep keyboard
@@ -4527,6 +4586,17 @@ html:not(.js) .view-toggle {
   display: none;
 }
 
+/* While opening or closing, the list scans in from the top (and back up),
+   like the photo popups: a tall black-to-clear mask that js/main.js slides */
+.work-browser__menu.is-banding {
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
 #ceramics-archive-menu {
   --index-pad-y: calc(var(--box-pad-y) * 0.65);
   top: calc(100% - 1px);
@@ -4672,4 +4742,258 @@ html:not(.js) .view-toggle {
   margin: var(--cs-pad) calc(var(--cs-pad) * -1) calc(var(--cs-pad) * -1);
   padding: var(--cs-pad);
   border-top: var(--line);
+}
+
+/* ---------- Ceramics deep blue (ceramics.html) ----------
+   The ceramics homepage's look (the original "ceramics 1" colors are noted
+   in parked/ceramics-1-colors.html). The page background matches the studio backdrop in the pottery photos
+   exactly: colors sampled down the edge of the Stone Fruit photo, top to
+   bottom (navy holding through the top 40%, then lifting to pale blue).
+   Pages opt in with <body class="theme-deep-blue">. */
+.theme-deep-blue {
+  --gradient-top: #082062;
+  --gradient-bottom: #b0c4f6;
+  --gradient-photo: linear-gradient(to bottom, #082062 0%, #0c2460 40%, #172e67 50%, #334e8b 60%, #5e79b2 70%, #7da0de 80%, #9ebbf4 90%, #b0c4f6 100%);
+  /* One deep blue for every interaction color: link circles, box hover
+     fills, "/ceramics"-style labels and focus outlines. Lighter and more
+     vivid than the navy, clearly not black. */
+  --color-hover: #1e43b5;
+  --color-accent: #1e43b5;
+  background: var(--gradient-photo) fixed;
+  background-color: var(--gradient-bottom);
+}
+
+@media (max-width: 800px), (hover: none) and (pointer: coarse) {
+  .theme-deep-blue {
+    background-image: none;
+  }
+
+  .theme-deep-blue::before {
+    background: var(--gradient-photo);
+  }
+}
+
+/* Page scan-in on load, on every page, in two steps like the popups:
+   1. Lines first: a copy of just the page's black lines (.page-lines, built
+      in js/main.js) draws in from the top down behind a soft band.
+   2. Then the page itself (white boxes, text, photos) bands in underneath
+      the same way, top first, then down. Its own lines land exactly under
+      the copy, so they don't change. The copy is removed when it ends.
+   The band is sized to the screen (vh), so it reveals at an even pace
+   however long the page is. js/main.js adds .scan-done at the end, which
+   takes the mask off. Typing intros start after it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.scan-done) body > .site-header,
+  html:not(.scan-done) body > main {
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+    -webkit-mask-size: 100% 250vh;
+    mask-size: 100% 250vh;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: page-scan-in 420ms ease-out 240ms both;
+  }
+}
+
+/* Homepages with the orb on screen (html.scan-orb, js/main.js): after the
+   lines, the orb fades in by itself through a window cut exactly to its
+   size in the page's mask, shows for a split second, then the rest of the
+   page and header band in. */
+@property --orb-a {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.scan-orb:not(.scan-done) body > .site-header {
+    animation: page-scan-in 400ms ease-out 650ms both;
+  }
+
+  html.scan-orb:not(.scan-done) body > main {
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 40%, transparent 60%),
+      linear-gradient(rgb(0 0 0 / var(--orb-a)), rgb(0 0 0 / var(--orb-a)));
+    mask-image:
+      linear-gradient(to bottom, #000 40%, transparent 60%),
+      linear-gradient(rgb(0 0 0 / var(--orb-a)), rgb(0 0 0 / var(--orb-a)));
+    -webkit-mask-size: 100% 250vh, var(--ow) var(--oh);
+    mask-size: 100% 250vh, var(--ow) var(--oh);
+    animation: page-scan-in-orb 1050ms linear both;
+  }
+}
+
+@keyframes page-scan-in-orb {
+  0%, 24% {
+    --orb-a: 0;
+    -webkit-mask-position: 0 -150vh, var(--ox) var(--oy);
+    mask-position: 0 -150vh, var(--ox) var(--oy);
+    animation-timing-function: ease-out;
+  }
+  44%, 62% {
+    --orb-a: 1;
+    -webkit-mask-position: 0 -150vh, var(--ox) var(--oy);
+    mask-position: 0 -150vh, var(--ox) var(--oy);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    --orb-a: 1;
+    -webkit-mask-position: 0 0, var(--ox) var(--oy);
+    mask-position: 0 0, var(--ox) var(--oy);
+  }
+}
+
+/* Orb flash: the highlight flashes bright, slightly pink, then settles
+   back over about 2 seconds. Runs once on the homepages' load (in the
+   orb's moment) and each time the About popup opens. js/main.js
+   (orbFlash) adds .is-flashing and takes it off when it ends. Never for
+   reduced motion. */
+.orb-photo.is-flashing .orb-photo__light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 16% 17% at var(--hx) var(--hy),
+      rgb(255 248 251 / 0.95) 0%,
+      rgb(255 226 238 / 0.7) 35%,
+      rgb(255 205 225 / 0) 100%),
+    radial-gradient(ellipse var(--orb-r) var(--orb-ry) at var(--orb-x) var(--orb-y),
+      rgb(255 220 235 / 0.35) 0%,
+      rgb(255 210 230 / 0.2) 70%,
+      rgb(255 210 230 / 0) 100%);
+  opacity: 0;
+  animation: orb-flash 2000ms ease-out var(--flash-delay, 0ms) both;
+}
+
+@keyframes orb-flash {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.page-lines {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  -webkit-mask-size: 100% 250vh;
+  mask-size: 100% 250vh;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: page-scan-in 320ms ease-out both;
+}
+
+.page-lines > div {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+@keyframes page-scan-in {
+  from { -webkit-mask-position: 0 -150vh; mask-position: 0 -150vh; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* Related entries: page preview on hover (js/main.js).
+   A small box beside the link showing the linked page's grid header and
+   grid, shrunk down. Square corners, 1px lines, no shadow.
+   js/main.js sets this box's size and spot to the front sheet's. The
+   padding adds room on the left and bottom for a second sheet peeking
+   out behind it (::before), so the preview reads as the top page of a
+   stack; the negative margin keeps the front sheet where js/main.js put it. */
+.page-preview {
+  --stack: 6px;
+  position: absolute;
+  z-index: 50;
+  box-sizing: content-box;
+  padding: 0 0 var(--stack) var(--stack);
+  margin-left: calc(var(--stack) * -1);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+  visibility: hidden;
+}
+
+.page-preview.is-open {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+/* The sheet behind */
+.page-preview::before {
+  content: "";
+  position: absolute;
+  top: var(--stack);
+  right: var(--stack);
+  bottom: 0;
+  left: 0;
+  border: var(--line);
+  background: var(--color-box);
+}
+
+/* The front sheet, holding the shrunk page */
+.page-preview__window {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: var(--stack);
+  left: var(--stack);
+  overflow: hidden;
+  border: var(--line);
+  background: var(--color-box);
+}
+
+/* The linked page, in a frame the size of this window, shrunk from the
+   top left. Only the frame for the hovered link shows. */
+.page-preview__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+  opacity: 0; /* not visibility: a "visible" frame would stay on screen after the preview hides */
+}
+
+.page-preview__frame.is-shown {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-preview,
+  .page-preview.is-open {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Preview mode: the page as shown inside another page's preview
+   (address ends in ?preview=<width>). Only the right column shows,
+   pinned to the top left at the width it has on the page doing the
+   previewing. */
+html.is-preview,
+html.is-preview body {
+  overflow: hidden;
+}
+
+html.is-preview body > :not(main),
+html.is-preview .home__left {
+  visibility: hidden;
+}
+
+/* The design page's preview starts at the first case study: the role and
+   timeline box is left out. */
+html.is-preview .home--design .home__right > .box:not(.card) {
+  display: none;
+}
+
+html.is-preview .home__right {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--preview-col);
+  pointer-events: none;
 }

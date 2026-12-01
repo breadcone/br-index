@@ -168,68 +168,18 @@ function pagePath(path) {
     );
   }
 
-  // Section switcher: hovering the "br-index/…" label in the header (or
-  // tapping it on a touch screen) drops down the other two portfolios. Built here so every page stays in sync.
+  // Header label: "br-index/…" is a plain link to that portfolio's
+  // homepage (each page's HTML sets the address). The dropdown of the other
+  // portfolios and its chevron were removed; their styles are kept in
+  // css/styles.css (.site-switch__menu, .site-switch__chevron). The wrapper
+  // only keeps the label centered in the header.
   (function () {
     var nameLink = document.querySelector(".site-header__name");
     if (!nameLink) return;
-    var SECTIONS = [
-      { text: "br-index/design", href: "index.html" },
-      { text: "br-index/ceramics", href: "ceramics.html" },
-      { text: "br-index/orchids", href: "orchids.html" }
-    ];
-    var current = nameLink.textContent.trim();
     var wrap = document.createElement("div");
     wrap.className = "site-switch";
     nameLink.parentNode.insertBefore(wrap, nameLink);
     wrap.appendChild(nameLink);
-    nameLink.setAttribute("aria-haspopup", "true");
-    var list = document.createElement("ul");
-    list.className = "site-switch__menu";
-    list.innerHTML = SECTIONS.filter(function (s) { return s.text !== current; }).map(function (s) {
-      var name = s.text.replace("br-index/", "");
-      return '<li><a data-oval href="' + url(s.href) + '">br-index/<span class="site-section">' + name + "</span></a></li>";
-    }).join("");
-    wrap.appendChild(list);
-
-    // Touch screens have no hover, so a tap on the label opens and closes
-    // the dropdown. Tapping anywhere outside closes it.
-    var touch = window.matchMedia("(hover: none), (max-width: 800px)");
-    function setSwitchOpen(open) {
-      wrap.classList.toggle("is-open", open);
-      nameLink.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    nameLink.addEventListener("click", function (e) {
-      if (!touch.matches) return;
-      e.preventDefault();
-      setSwitchOpen(!wrap.classList.contains("is-open"));
-    });
-    document.addEventListener("click", function (e) {
-      if (!wrap.contains(e.target)) setSwitchOpen(false);
-    });
-
-    // Phones only (shown by the CSS): a chevron after the label, hinting
-    // at the dropdown. The label itself is plain text and appears right away.
-    var section = nameLink.querySelector(".site-section");
-    if (section) {
-      var chevron = document.createElement("img");
-      chevron.className = "icon site-switch__chevron";
-      chevron.src = url("images/icons/chevron-down.svg");
-      chevron.alt = "";
-      section.parentNode.insertBefore(chevron, section.nextSibling);
-    }
-
-    // Make the label cell as wide as the widest portfolio name, so the
-    // dropdown below it is exactly the same width. Re-measured once the
-    // fonts load and whenever the window changes size.
-    function matchWidths() {
-      wrap.style.width = "";
-      var widest = Math.max(nameLink.offsetWidth, list.offsetWidth);
-      wrap.style.width = widest + "px";
-    }
-    matchWidths();
-    if (document.fonts) document.fonts.ready.then(matchWidths);
-    window.addEventListener("resize", matchWidths);
   })();
 
   var trigger = document.querySelector(".site-header__index");
@@ -330,6 +280,7 @@ function pagePath(path) {
       aboutReturnFocus = overlay.contains(aboutLink) ? trigger : aboutLink;
       setOpen(false);
       aboutDialog.showModal();
+      orbFlash(aboutDialog.querySelector(".orb-photo"), 150);
     });
   });
 
@@ -529,8 +480,37 @@ function pagePath(path) {
     return n ? n.textContent.trim() : "";
   }
   var closeBox = section.querySelector(".work-browser__close"); // phones only (CSS)
+  // The list scans in from the top when it opens and back up when it
+  // closes, like the photo popups (a soft band, set in css/styles.css as
+  // .is-banding). Instant for visitors who prefer reduced motion.
+  var isOpen = !panel.hidden;
+  var fade = null;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
   function setOpen(open) {
-    panel.hidden = !open;
+    if (open === isOpen) return;
+    isOpen = open;
+    if (fade) fade.cancel();
+    fade = null;
+    panel.classList.remove("is-banding");
+    if (open) panel.hidden = false;
+    if (panel.animate && !still.matches) {
+      var shut = "0 100%", shown = "0 0";
+      panel.classList.add("is-banding");
+      fade = panel.animate({
+        maskPosition: open ? [shut, shown] : [shown, shut],
+        webkitMaskPosition: open ? [shut, shown] : [shown, shut]
+      }, { duration: 300, easing: open ? "ease-out" : "ease-in", fill: "both" });
+      var thisFade = fade;
+      fade.onfinish = function () {
+        if (fade !== thisFade) return;
+        fade = null;
+        thisFade.cancel();
+        panel.classList.remove("is-banding");
+        if (!isOpen) panel.hidden = true;
+      };
+    } else if (!open) {
+      panel.hidden = true;
+    }
     if (closeBox) closeBox.hidden = !open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     toggle.classList.toggle("is-open", open);
@@ -584,7 +564,7 @@ function pagePath(path) {
   if (archive) {
     var grid = section.querySelector(".work-squares");
     function renderArchive() {
-      if (panel.hidden) return;
+      if (!isOpen) return;
       // Explicitly positioned tiles can be displayed out of markup order.
       var positions = Array.from(grid.children).filter(function (item) {
         return item.matches(".work-squares__item:not([hidden])") && nameOf(item);
@@ -612,7 +592,7 @@ function pagePath(path) {
     });
     if (window.ResizeObserver) new ResizeObserver(renderArchive).observe(grid);
     toggle.addEventListener("click", function () {
-      setOpen(panel.hidden);
+      setOpen(!isOpen);
       renderArchive();
     });
   } else {
@@ -622,20 +602,132 @@ function pagePath(path) {
       }).sort(function (a, b) { return nameOf(a).localeCompare(nameOf(b)); });
       renderGroup(group);
     });
-    toggle.addEventListener("click", function () { setOpen(panel.hidden); });
+    toggle.addEventListener("click", function () { setOpen(!isOpen); });
   }
   if (closeBox) closeBox.addEventListener("click", function () { setOpen(false); toggle.focus(); });
   // Escape and clicks outside close the list, except while a photo popup is
   // open: those close the popup only, and the list stays open.
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !panel.hidden && !popupOpen()) { setOpen(false); toggle.focus(); }
+    if (e.key === "Escape" && isOpen && !popupOpen()) { setOpen(false); toggle.focus(); }
   });
   document.addEventListener("click", function (e) {
-    if (panel.hidden || section.contains(e.target) || e.target.closest(".lightbox")) return;
+    if (!isOpen || section.contains(e.target) || e.target.closest(".lightbox")) return;
     setOpen(false);
   });
 })();
 
+
+/* ---------------------------------------------------------
+   Orb flash: the orb's highlight flashes bright and slightly pink, then
+   settles back (css: .is-flashing). Used on the homepages' load and when About opens.
+   Starting it again restarts it. Never for reduced motion.
+   --------------------------------------------------------- */
+function orbFlash(orb, delay) {
+  if (!orb || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var light = orb.querySelector(".orb-photo__light");
+  if (!light) return;
+  orb.classList.remove("is-flashing");
+  void orb.offsetWidth; // so it starts over
+  orb.style.setProperty("--flash-delay", (delay || 0) + "ms");
+  orb.classList.add("is-flashing");
+  light.onanimationend = function (e) {
+    if (e.pseudoElement === "::after") orb.classList.remove("is-flashing");
+  };
+}
+
+/* ---------------------------------------------------------
+   Page scan-in (every page)
+   The header and page scan in from the top on load, like the popups
+   (css/styles.css). Once it finishes, the mask comes off (html.scan-done)
+   so nothing further down the page stays hidden.
+   --------------------------------------------------------- */
+(function () {
+  var root = document.documentElement;
+  if (root.classList.contains("scan-done")) return;
+  var finished = false;
+  var lines = null;
+  function done() {
+    if (finished) return;
+    finished = true;
+    root.classList.add("scan-done");
+    if (lines) lines.remove();
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+
+  // Homepages with the orb on screen: lines, then the orb by itself, then
+  // the rest of the page (css: html.scan-orb). The orb's spot is handed to
+  // the css as a second window in the page's mask.
+  var main = document.querySelector("body > main");
+  var orb = main && main.querySelector(".orb-photo");
+  var withOrb = false;
+  if (orb) {
+    var o = orb.getBoundingClientRect(), m = main.getBoundingClientRect();
+    if (o.width && o.height && o.top < window.innerHeight && o.bottom > 0) {
+      withOrb = true;
+      main.style.setProperty("--ox", (o.left - m.left) + "px");
+      main.style.setProperty("--oy", (o.top - m.top) + "px");
+      main.style.setProperty("--ow", o.width + "px");
+      main.style.setProperty("--oh", o.height + "px");
+      root.classList.add("scan-orb");
+      orbFlash(orb, 300); // in the orb's moment
+    }
+  }
+  // Lines draw in (0-320ms), then the page bands in under them (240-660ms).
+  // With the orb: the orb bands in (220-520ms), then the page (650-1050ms).
+  window.scanInEnd = withOrb ? 1100 : 700;
+  setTimeout(function () {
+    done();
+    if (withOrb) ["--ox", "--oy", "--ow", "--oh"].forEach(function (v) { main.style.removeProperty(v); });
+  }, window.scanInEnd);
+
+  // The copy of the lines: one empty box for every element on screen that
+  // draws a line, at the same spot with the same borders. Built just before
+  // the first frame, once the rest of this file has set up the page.
+  requestAnimationFrame(function () {
+    if (finished) return;
+    var parts = document.querySelectorAll("body > .site-header, body > .site-header *, body > main, body > main *");
+    var sides = ["Top", "Right", "Bottom", "Left"];
+    var vh = window.innerHeight, vw = window.innerWidth;
+    var frag = document.createDocumentFragment();
+    parts.forEach(function (el) {
+      var cs = getComputedStyle(el);
+      if (cs.visibility !== "visible" || cs.display === "none") return;
+      var widths = sides.map(function (side) {
+        return cs["border" + side + "Style"] === "none" ? 0 : parseFloat(cs["border" + side + "Width"]) || 0;
+      });
+      if (!widths.some(Boolean)) return;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
+      // Skip lines the page itself doesn't show: see-through, or cut off
+      // by a box around it
+      for (var up = el; up && up !== document.body; up = up.parentElement) {
+        var ups = up === el ? cs : getComputedStyle(up);
+        if (ups.opacity === "0") return;
+        if (up !== el && ups.overflow !== "visible") {
+          var b = up.getBoundingClientRect();
+          if (r.bottom <= b.top || r.top >= b.bottom || r.right <= b.left || r.left >= b.right) return;
+        }
+      }
+      var line = document.createElement("div");
+      var st = line.style;
+      st.left = r.left + "px";
+      st.top = r.top + "px";
+      st.width = r.width + "px";
+      st.height = r.height + "px";
+      sides.forEach(function (side, i) {
+        if (!widths[i]) return;
+        st["border" + side] = cs["border" + side + "Width"] + " " + cs["border" + side + "Style"] + " " + cs["border" + side + "Color"];
+      });
+      frag.appendChild(line);
+    });
+    if (!frag.childNodes.length) return;
+    lines = document.createElement("div");
+    lines.className = "page-lines";
+    lines.setAttribute("aria-hidden", "true");
+    lines.appendChild(frag);
+    document.body.appendChild(lines);
+  });
+})();
 
 /* ---------------------------------------------------------
    Typing intro + intro carousel
@@ -764,7 +856,9 @@ function pagePath(path) {
     setTimeout(step, startDelay);
   }
 
-  typeIn(el.textContent.trim(), 350);
+  // Starts once the page scan-in (550ms) has finished; data-type-delay (ms)
+  // on the intro line can change that
+  typeIn(el.textContent.trim(), Number(el.getAttribute("data-type-delay")) || window.scanInEnd || 650);
 
   // Hover swap: the line clears and the new line types in quickly in its place
   var defaultText = el.textContent.trim();
@@ -2124,5 +2218,135 @@ function pagePath(path) {
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) stop(); else schedule(PAUSE_MS);
     });
+  });
+})();
+
+/* ---------------------------------------------------------
+   Related entries: page preview on hover
+   Hovering a link under "Related entries:" opens a small rectangle beside
+   it showing the linked page's right column: the grid header ("Archive" /
+   "Collection") and the first rows of the grid. (On the design page,
+   which has no grid, the top of its right column.)
+   The linked page is loaded in a tiny frame with "?preview=<width>" on
+   its address. In that mode the page hides everything but its right
+   column and pins it to the top left at that width (see "preview mode"
+   just below), and the frame is shrunk to fit. Because it is the real
+   page, it always matches, and it works both online and when the files
+   are opened straight from the folder. Mouse/trackpad only.
+   --------------------------------------------------------- */
+(function () {
+  // Preview mode: this page is being shown inside another page's preview.
+  var m = /[?&]preview=(\d+)/.exec(location.search);
+  if (m) {
+    var root = document.documentElement;
+    root.classList.add("is-preview", "scan-done"); // no page scan-in
+    root.style.setProperty("--preview-col", m[1] + "px");
+    return;
+  }
+
+  var links = document.querySelectorAll(".related .link-list a[href]");
+  if (!links.length) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+  var RATIO = 1.5;  // the rectangle is 3:2 (wider than tall)
+  var MAX_W = 420;  // and never wider than this, in px
+
+  var box = document.createElement("div");
+  box.className = "page-preview";
+  box.setAttribute("aria-hidden", "true");
+  var win = document.createElement("div"); // the front sheet
+  win.className = "page-preview__window";
+  box.appendChild(win);
+  document.body.appendChild(box);
+
+  var frames = {};  // href -> its frame (made once, then reused)
+  var current = null;
+
+  function columnWidth() {
+    var col = document.querySelector(".home__right");
+    return Math.round(col ? col.getBoundingClientRect().width : 900);
+  }
+
+  function frameFor(href) {
+    if (frames[href]) return frames[href];
+    var col = columnWidth();
+    var url = new URL(href, location.href);
+    url.searchParams.set("preview", col);
+    var f = document.createElement("iframe");
+    f.className = "page-preview__frame";
+    f.setAttribute("tabindex", "-1");
+    f.setAttribute("title", "");
+    f.setAttribute("scrolling", "no");
+    // Same window size as this page, so the linked page lays out just as
+    // it would here; only its right column shows, pinned to the top left.
+    f.style.width = window.innerWidth + "px";
+    f.style.height = window.innerHeight + "px";
+    f.dataset.col = col;
+    f.addEventListener("load", function () {
+      f.loaded = true;
+      if (current && current.getAttribute("href") === href) show(current);
+    });
+    f.src = url.href;
+    win.appendChild(f);
+    frames[href] = f;
+    return f;
+  }
+
+  // Size and place the rectangle inside the Related entries box: same
+  // height and top as the orb photo, and its right edge as far from the
+  // orb as the orb is from the box's right edge. Same spot for every link,
+  // so moving between links only swaps the picture.
+  function place(link) {
+    var section = link.closest(".related");
+    var s = section.getBoundingClientRect();
+    var list = link.closest(".link-list").getBoundingClientRect();
+    var orbEl = section.querySelector(".orb-photo");
+    var pad = parseFloat(getComputedStyle(section).paddingRight) || 24;
+    var o = orbEl ? orbEl.getBoundingClientRect() : null;
+    var gap = o ? s.right - o.right : pad;         // the orb's own right padding
+    var right = o ? o.left - gap : s.right - pad;
+    var top = o ? o.top : s.top + pad;
+    var h = o ? o.height : s.height - pad * 2;
+    var w = Math.min(MAX_W, h * RATIO, right - (list.right + gap));
+    if (w < 160) return null; // not enough room: skip the preview
+    w = Math.round(w);
+    h = Math.round(Math.min(h, w / RATIO));
+    box.style.width = w + "px";
+    box.style.height = h + "px";
+    box.style.left = Math.round(right - w + window.scrollX) + "px";
+    box.style.top = Math.round(top + (o ? (o.height - h) / 2 : 0) + window.scrollY) + "px";
+    return w;
+  }
+
+  function show(link) {
+    current = link;
+    var f = frameFor(link.getAttribute("href"));
+    if (!f.loaded) return; // shows as soon as it has loaded
+    var w = place(link);
+    if (!w) return;
+    // The frame's 1px outer line lands under the rectangle's own: one line.
+    f.style.transform = "translate(-1px, -1px) scale(" + (w / f.dataset.col) + ")";
+    Object.keys(frames).forEach(function (k) { frames[k].classList.toggle("is-shown", frames[k] === f); });
+    box.classList.add("is-open");
+  }
+
+  function hide(link) {
+    if (current !== link) return;
+    current = null;
+    box.classList.remove("is-open");
+  }
+
+  links.forEach(function (link) {
+    link.addEventListener("mouseenter", function () { show(link); });
+    link.addEventListener("mouseleave", function () { hide(link); });
+    link.addEventListener("click", function () { hide(link); });
+    // Start loading a moment early so the preview is ready on hover.
+    link.addEventListener("pointerover", function () { frameFor(link.getAttribute("href")); }, { once: true });
+  });
+  window.addEventListener("scroll", function () { if (current) hide(current); }, { passive: true });
+  // A new window size means a new layout: start the frames over.
+  window.addEventListener("resize", function () {
+    Object.keys(frames).forEach(function (k) { frames[k].remove(); });
+    frames = {};
   });
 })();

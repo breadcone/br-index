@@ -1,0 +1,21 @@
+<!--
+  PARKED: the ceramics homepage's original ("ceramics 1") colors, set aside
+  on 2026-11-30 when the deep blue look tested on ceramics-2.html became
+  the official ceramics.html. This file is not a page and is never published
+  (scripts/build.sh skips the parked/ folder).
+
+  Ceramics 1 used the site's default colors, which are still in
+  css/styles.css (:root) and still used by every other page:
+    - Page gradient: white (#fff) at the top to light blue (#7cb0ff) at the
+      bottom (--gradient-top / --gradient-bottom)
+    - Hover fills and link circles: bright blue #0d63ff (--color-hover)
+    - "/ceramics" label and focus outlines: blue #1f3fd8 (--color-accent)
+    - Orb highlight: white in the middle, turning pink toward the sides
+
+  To bring ceramics 1 back: in ceramics.html, change
+    <body class="theme-deep-blue">
+  back to
+    <body>
+  Everything else on the page is the same in both versions. The deep blue
+  look lives in the ".theme-deep-blue" rules near the end of css/styles.css.
+-->
