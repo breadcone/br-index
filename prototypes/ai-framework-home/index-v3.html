@@ -586,14 +586,15 @@ body {
   var ready = document.fonts ? document.fonts.ready : Promise.resolve();
   ready.then(function () {
     if (still) return;
-    // Play once the reader has scrolled to it: when 60% of it is in view,
-    // or (on short screens) when it fills 60% of the window.
+    // Play when enough of the prototype is visible, or it fills the same
+    // fraction of the window on short screens.
+    var revealAt = new URLSearchParams(location.search).has('early-intro') ? 0.3 : 0.6;
     var steps = [];
     for (var i = 0; i <= 20; i++) steps.push(i / 20);
     var io = new IntersectionObserver(function (entries) {
       var e = entries[0];
       var winH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
-      if (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= winH * 0.6) {
+      if (e.intersectionRatio >= revealAt || e.intersectionRect.height >= winH * revealAt) {
         play(); io.disconnect();
       }
     }, { threshold: steps });
