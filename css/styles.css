@@ -3569,10 +3569,10 @@ html:not(.js) .view-toggle {
 }
 
 /* Bands in from the top and out from the bottom, like the photo popups
-   (same tall black-to-clear mask; the closing class is set in js/main.js). */
+   (same tall black-to-clear mask; the closing class is set in js/main.js).
+   The mask is only on while it bands in or out (it's set in the keyframes),
+   because a mask hides anything outside the box, like the phone X. */
 .about {
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
   -webkit-mask-size: 100% 250%;
   mask-size: 100% 250%;
   -webkit-mask-repeat: no-repeat;
@@ -3594,13 +3594,13 @@ html:not(.js) .view-toggle {
 }
 
 @keyframes about-band-in {
-  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
-  to   { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  from { -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to   { -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
 
 @keyframes about-band-out {
-  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
-  to   { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  from { -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to   { -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); mask-image: linear-gradient(to bottom, #000 40%, transparent 60%); -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 }
 
 @keyframes about-backdrop-out {
@@ -4766,6 +4766,34 @@ html:not(.js) .view-toggle {
 .work-browser__close,
 .work-browser__close:not([hidden]) {
   display: none;
+}
+
+/* Except the About popup on phones: a plain X inside the box's top-right
+   corner. No box, no lines and no hover fill: just the X. */
+@media (max-width: 800px) {
+  .about .about__close {
+    display: grid;
+    top: 0;
+    right: 0;
+    border: 0;
+    background: none;
+  }
+
+  .about .about__close:hover,
+  .about .about__close:focus-visible {
+    background: none;
+  }
+
+  .about .about__close:hover .icon,
+  .about .about__close:focus-visible .icon {
+    filter: none;
+  }
+
+  /* keyboard focus still shows (the blue outline), inside the box */
+  .about .about__close:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: -6px;
+  }
 }
 
 /* Browser mockup (case studies): a 16:10 window whose screen scrolls on its own.
