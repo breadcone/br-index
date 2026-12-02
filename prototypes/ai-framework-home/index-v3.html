@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prototype v3 (v1 + cyan to blue illustration): AI Framework for IBM z/OS home</title>
 <meta name="robots" content="noindex">
-<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed");
+if (/[?&]cover\b/.test(location.search)) document.documentElement.classList.add("cover");</script>
 <style>
 /* ------------------------------------------------------------------
    Prototype page. Self-contained on purpose: the app inside the
@@ -273,6 +274,19 @@ body {
 .embed body { padding: 0; }
 .embed .review { max-width: none; }
 .embed .review__head { display: none; }
+
+/* ?cover (homepage card): framed like the Cloud Pak System card, with the
+   screen set on black with the same margin on the top and sides (56 of
+   1080 there, so 5.2% of the width). The screen runs off the bottom, and a
+   black fade over the lower part lets the cards dissolve into it. */
+.cover, .cover body { background: #000; }
+.cover body { padding: 5.2vw 5.2vw 0; }
+.cover body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  height: 42vh; pointer-events: none;
+  background: linear-gradient(to bottom,
+    rgba(0,0,0,0) 0%, rgba(0,0,0,.35) 30%, rgba(0,0,0,.75) 62%, #000 92%);
+}
 
 @media (max-width: 640px) {
   body { padding: 24px 12px 48px; }
@@ -587,10 +601,30 @@ body {
     stage.classList.add('play');
   }
 
+  // ?cover (homepage card): play only when the homepage says the cover has
+  // lifted ("cover:play"), and go back to the start, hidden, when it comes
+  // back ("cover:reset"), so the next hover plays it again.
+  var covered = /[?&]cover\b/.test(location.search) && window.parent !== window;
+  var fontsReady = false, wanted = false;
+  if (covered) window.addEventListener('message', function (event) {
+    if (event.source !== window.parent ||
+        (event.origin !== location.origin && !(location.protocol === 'file:' && event.origin === 'null'))) return;
+    if (event.data === 'cover:play') {
+      wanted = true;
+      if (fontsReady) play();
+    } else if (event.data === 'cover:reset') {
+      wanted = false;
+      stage.classList.remove('play');
+      resetGrow();
+    }
+  });
+
   // Wait for fonts so text doesn't animate in with a fallback face.
   var ready = document.fonts ? document.fonts.ready : Promise.resolve();
   ready.then(function () {
+    fontsReady = true;
     if (still) return;
+    if (covered) { if (wanted) play(); return; }
     // Play when enough of the prototype is visible, or it fills the same
     // fraction of the window on short screens.
     var revealAt = new URLSearchParams(location.search).has('early-intro') ? 0.3 : 0.6;

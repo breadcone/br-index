@@ -641,7 +641,9 @@ a:focus-visible > [data-oval] .oval path,
   transition: height 300ms ease-in, opacity 0s linear 300ms;
 }
 
-.card__link:hover .card__objective,
+/* Opens only when the Objective box (the right cell) is hovered, not the
+   title box; keyboard focus on the card link still opens it. */
+.card__desc-cell:hover .card__objective,
 .card__link:focus-visible .card__objective {
   height: var(--open-h, auto); /* the box's full height, measured by js/main.js */
   opacity: 1;
@@ -1329,6 +1331,10 @@ a.work-squares__item:focus-visible {
   font-size: var(--text-serif);
   line-height: var(--leading-body);
   margin-bottom: var(--label-gap);
+  /* a thin underline instead of a colon after the label */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
 .link-list a {
@@ -1596,6 +1602,65 @@ a.work-squares__item:focus-visible {
 
 .cps-hero--case-study {
   border-top: 0;
+}
+
+/* Homepage card covers (AI Framework, Cloud Pak System): a still image
+   covers the live prototype until the card is hovered or focused (or, on
+   touch screens, scrolled into view); then it fades and the prototype plays
+   its intro. js/main.js toggles .is-live. The wrapper draws the line above,
+   so the art and the prototype sit exactly under it. */
+.card-cover {
+  position: relative;
+  overflow: hidden;
+  border-top: var(--line);
+}
+
+.card-cover iframe {
+  border-top: 0;
+}
+
+.card-cover__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 250ms ease-out;
+}
+
+.card-cover.is-live .card-cover__art {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-cover__art { transition: none; }
+}
+
+/* AI Framework: the live z/OS home (prototypes/ai-framework-home, v3), in
+   the same 3:2 frame as the still. The home is drawn to the frame's width,
+   so its lower part (which fades to black anyway) is cropped. */
+.aif-hero {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2400 / 1600;
+  border: 0;
+  background: #000;
+}
+
+/* Cloud Pak System: the blue beam art, mirrored like the CPS home hero.
+   The beam's pinch point sits 61.1% across the mirrored art and 50.7% down.
+   The art is drawn a bit larger than the frame (132% wide) and placed so
+   that point lands in the exact middle, with the edges still covered. */
+.card-cover--cps .card-cover__art {
+  --pinch-x: 0.611;
+  --pinch-y: 0.507;
+  --art-w: 132%;
+  inset: 50% auto auto calc(50% - var(--art-w) * var(--pinch-x));
+  width: var(--art-w);
+  max-width: none;
+  height: auto;
+  transform: translateY(calc(var(--pinch-y) * -100%)) scaleX(-1);
 }
 
 /* Cloud Pak System, a live 1080 × 668 dashboard scaled to its embed. */
@@ -1941,15 +2006,33 @@ a.work-squares__item:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .cps-screen.is-waiting .cps-panel { opacity: 0; }
 
-  .cps-screen.is-playing :is(.cps-panel, .cps-rack__model) {
+  .cps-screen.is-playing .cps-panel {
     animation: cps-panel-enter 480ms cubic-bezier(.2, .7, .3, 1) var(--cps-delay, 0ms) both;
   }
 
-  .cps-rack__model { --cps-delay: 718ms; }
+  /* The rack doesn't move: it fades in from top to bottom, a soft-edged
+     wipe that follows the reading order of the panels. */
+  .cps-rack__model {
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+            mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+    -webkit-mask-size: 100% 250%;
+            mask-size: 100% 250%;
+    -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+  }
+  .cps-screen.is-waiting .cps-rack__model { opacity: 0; }
+  .cps-screen.is-playing .cps-rack__model {
+    animation: cps-rack-reveal 900ms cubic-bezier(.2, .7, .3, 1) 600ms both;
+  }
 }
 
 @keyframes cps-panel-enter {
   from { opacity: 0; transform: translateY(calc(18 * var(--cps-u))); }
+}
+
+@keyframes cps-rack-reveal {
+  from { opacity: 0; -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to   { opacity: 1; -webkit-mask-position: 0 0;    mask-position: 0 0; }
 }
 
 /* Cloud Pak System Configure nodes prototype */
@@ -3065,6 +3148,19 @@ a.work-squares__item:focus-visible {
   line-height: 1.2;
 }
 
+/* Homepage card labels (Case study, Objective, Timeline): underlined like
+   .label, no colon */
+.work-card__label--underline {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* A little more room between "Case study" and the project title */
+.work-card__label--underline:has(+ .work-card__title) {
+  margin-bottom: calc(var(--text-small) * 0.75);
+}
+
 .work-card__title,
 .work-card__value {
   font-size: calc(var(--text-card-title) * 0.85);
@@ -3109,6 +3205,17 @@ a.work-squares__item:focus-visible {
   position: absolute;
   top: -1px;
   right: -1px;
+}
+
+/* The image or prototype under it opens the same case study (js/main.js).
+   The live prototypes are view-only (inert in the HTML), so clicks land on
+   the card, not inside them. */
+.card:has(> .card__link) {
+  cursor: pointer;
+}
+
+.card:has(> .card__link) iframe {
+  pointer-events: none;
 }
 
 /* The whole top section (title + description) is the link */

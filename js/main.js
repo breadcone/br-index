@@ -57,7 +57,7 @@ function pagePath(path) {
         { label: "Case studies", items: [
           { text: "z/OS AI Framework", meta: "2024–2026", href: "projects/ai-framework.html" },
           { text: "Cloud Pak System", meta: "2018–2021", href: "projects/cloud-pak-system.html" },
-          { text: "Cloud Pak AIOps", meta: "2021–2022", href: "projects/cloud-pak-aiops.html" }
+          { text: "Watson AIOps", meta: "2021–2022", href: "projects/cloud-pak-aiops.html" }
         ] },
         { label: "Access points", items: [ABOUT, RESUME, EMAIL, LINKEDIN] }
       ]
@@ -140,7 +140,7 @@ function pagePath(path) {
   // `scroll`: long lists show 4 and a half entries, and the rest scroll
   function group(label, items, compact, keep, scroll) {
     if (!items.length && !keep) return "";
-    return '<section class="index-sec' + (compact ? " index-sec--compact" : "") + (scroll ? " index-sec--scroll" : "") + '"><div class="index-sec__head"><h2 class="label">' + label + ":</h2></div>" +
+    return '<section class="index-sec' + (compact ? " index-sec--compact" : "") + (scroll ? " index-sec--scroll" : "") + '"><div class="index-sec__head"><h2 class="label">' + label + "</h2></div>" +
       '<ul class="index-cells">' + items.map(cell).join("") + "</ul></section>";
   }
   // Last group in every menu: the other two portfolios ("/ceramics",
@@ -2091,9 +2091,18 @@ function orbFlash(orb, delay) {
     });
   }
 
+  // The gauges and bars fill 300ms after the rack starts fading in
+  // (about 0.9s in), once the panels around them have landed.
   var rack = screen.querySelector(".cps-rack__model");
-  var frame;
-  rack.addEventListener("animationend", function () {
+  var frame, fillDelay;
+  rack.addEventListener("animationstart", function () {
+    if (!screen.classList.contains("is-playing")) return;
+    clearTimeout(fillDelay);
+    fillDelay = setTimeout(startFill, 300);
+  });
+  function startFill() {
+    if (!screen.classList.contains("is-playing")) return;
+    cancelAnimationFrame(frame);
     var start;
     function fill(now) {
       if (start === undefined) start = now;
@@ -2102,14 +2111,45 @@ function orbFlash(orb, delay) {
       if (elapsed < 1) frame = requestAnimationFrame(fill);
     }
     frame = requestAnimationFrame(fill);
-  }, { once: true });
+  }
 
+  // Back to the start, hidden (used before every play under a cover)
+  function reset() {
+    cancelAnimationFrame(frame);
+    clearTimeout(fillDelay);
+    screen.classList.remove("is-playing");
+    screen.classList.add("is-waiting");
+    draw(0);
+  }
+  function play() {
+    reset();
+    void screen.offsetWidth; // so the entrance restarts from the top
+    screen.classList.replace("is-waiting", "is-playing");
+  }
+
+  // Under the homepage cover (?cover), the page plays when it's told to:
+  // the homepage sends "cover:play" when the cover lifts and
+  // "cover:reset" when it comes back.
+  var covered = /[?&]cover\b/.test(location.search) && window.parent !== window;
+  var ready = false;
+  var wanted = false;
   var revealAt = 0.45;
   var observer = new IntersectionObserver(function (entries) {
     if (entries[0].intersectionRatio < revealAt) return;
     observer.disconnect();
     screen.classList.replace("is-waiting", "is-playing");
   }, { threshold: revealAt });
+  if (covered) window.addEventListener("message", function (event) {
+    if (event.source !== window.parent ||
+        (event.origin !== location.origin && !(location.protocol === "file:" && event.origin === "null"))) return;
+    if (event.data === "cover:play") {
+      wanted = true;
+      if (ready) play();
+    } else if (event.data === "cover:reset") {
+      wanted = false;
+      reset();
+    }
+  });
   motion.addEventListener("change", function finish() {
     observer.disconnect();
     cancelAnimationFrame(frame);
@@ -2122,9 +2162,81 @@ function orbFlash(orb, delay) {
     return image.decode();
   });
   Promise.allSettled([document.fonts.ready].concat(artwork)).then(function () {
-    if (screen.classList.contains("is-waiting")) observer.observe(screen);
+    ready = true;
+    if (!screen.classList.contains("is-waiting")) return;
+    if (!covered) observer.observe(screen);
+    else if (wanted) play();
   });
 })();
+
+/* ---------------------------------------------------------
+   Homepage project cards: the image (or prototype) under the title row
+   opens the same case study as the title row. Cmd/Ctrl-click and
+   middle-click open it in a new tab, like a normal link.
+   --------------------------------------------------------- */
+// (The prototypes ignore the mouse, so a click on one lands on the card
+// itself; anything that isn't already a link counts.)
+document.querySelectorAll(".card > .card__link").forEach(function (link) {
+  var card = link.parentElement;
+  card.addEventListener("click", function (event) {
+    if (event.target.closest("a")) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey) window.open(link.href, "_blank", "noopener");
+    else window.location.href = link.href;
+  });
+  card.addEventListener("auxclick", function (event) {
+    if (event.button !== 1 || event.target.closest("a")) return;
+    window.open(link.href, "_blank", "noopener");
+  });
+});
+
+/* ---------------------------------------------------------
+   Homepage card covers (AI Framework, Cloud Pak System): art until hovered
+   Hovering the image itself (not the title row above it) lifts the cover
+   and tells the prototype inside to play its intro; leaving puts the cover
+   back and resets it, so it plays again next time. Touch screens have no
+   hover, so there the cover lifts once the card is mostly on screen.
+   --------------------------------------------------------- */
+document.querySelectorAll(".card-cover").forEach(function (cover) {
+  var frame = cover.querySelector("iframe");
+  if (!frame) return;
+  var source = new URL(frame.src);
+  var targetOrigin = source.protocol === "file:" ? "*" : source.origin;
+  var live = false;
+
+  function send(message) {
+    if (frame.contentWindow) frame.contentWindow.postMessage(message, targetOrigin);
+  }
+  function set(on) {
+    if (on === live) return;
+    live = on;
+    cover.classList.toggle("is-live", on);
+    send(on ? "cover:play" : "cover:reset");
+  }
+  // if the prototype loads while the cover is already up, start it then
+  frame.addEventListener("load", function () { if (live) send("cover:play"); });
+
+  if (window.matchMedia("(hover: hover)").matches) {
+    // A very slight pause on the way in and out, so the swap feels
+    // deliberate and a quick pass over the image doesn't trigger it.
+    var PAUSE = 150; // ms
+    var timer = null;
+    function later(on) {
+      clearTimeout(timer);
+      timer = setTimeout(function () { set(on); }, PAUSE);
+    }
+    cover.addEventListener("mouseenter", function () { later(true); });
+    cover.addEventListener("mouseleave", function () { later(false); });
+  } else if ("IntersectionObserver" in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      if (entries[0].intersectionRatio < 0.45) return;
+      observer.disconnect();
+      set(true);
+    }, { threshold: 0.45 });
+    observer.observe(cover);
+  } else {
+    set(true);
+  }
+});
 
 
 /* ---------------------------------------------------------
