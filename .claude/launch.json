@@ -37,6 +37,15 @@
         "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-d934j1/0b4ce683-5d3c-4958-ab61-045db5899a51/scratchpad/site && exec python3 -m http.server 8127"
       ],
       "port": 8127
+    },
+    {
+      "name": "resume-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-lm52H0/4032f95a-a2e7-48a4-acb7-e3c5118714ab/scratchpad/site && exec python3 -m http.server 8128"
+      ],
+      "port": 8128
     }
   ]
 }

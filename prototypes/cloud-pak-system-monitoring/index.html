@@ -49,7 +49,7 @@
     </div>
   </div>
 
-  <div class="cps-monitor__frame" data-autoscroll>
+  <div class="cps-monitor__frame">
     <div class="cs-browser__viewport cps-monitor__scroll" tabindex="0" role="region" aria-label="Cloud Pak System monitoring, scrollable">
       <div class="cps-monitor__header">
         <header class="cps-config__masthead cps-monitor__masthead">
@@ -133,21 +133,21 @@
                   <section class="cps-monitor__card" aria-labelledby="utilization">
                     <h2 class="cps-monitor__card-title" id="utilization">Cluster utilization</h2>
                     <div class="cps-monitor__gauges">
-                      <div class="cps-monitor__gauge">
+                      <div class="cps-monitor__gauge" data-monitor-capacity="50" data-monitor-unit="vCPUs" data-monitor-band="24 44" data-monitor-step="2">
                         <p>CPU</p>
-                        <div class="cps-monitor__arc"><div><span>50%</span><small>25GB/50GB</small></div></div>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25/50 vCPUs</small></div></div>
                       </div>
-                      <div class="cps-monitor__gauge">
+                      <div class="cps-monitor__gauge" data-monitor-capacity="50" data-monitor-unit="GiB" data-monitor-band="56 72">
                         <p>Memory</p>
-                        <div class="cps-monitor__arc"><div><span>50%</span><small>25Gi/50Gi</small></div></div>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25/50 GiB</small></div></div>
                       </div>
-                      <div class="cps-monitor__gauge">
+                      <div class="cps-monitor__gauge" data-monitor-capacity="50" data-monitor-unit="TiB" data-monitor-band="74 88">
                         <p>Storage</p>
-                        <div class="cps-monitor__arc"><div><span>50%</span><small>25Ti/50Ti</small></div></div>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25/50 TiB</small></div></div>
                       </div>
-                      <div class="cps-monitor__gauge">
+                      <div class="cps-monitor__gauge" data-monitor-capacity="10" data-monitor-unit="Gbps" data-monitor-band="8 22">
                         <p>Network</p>
-                        <div class="cps-monitor__arc"><div><span>50%</span><small>5GBps/10GBps</small></div></div>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>5/10 Gbps</small></div></div>
                       </div>
                     </div>
                     <footer class="cps-monitor__card-foot">Jan 23, 2020, 3:33:20 PM</footer>

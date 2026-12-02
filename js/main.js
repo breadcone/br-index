@@ -37,7 +37,7 @@ function pagePath(path) {
 (function () {
   // One Index menu per portfolio, picked by the header's "br-index/…" label.
   // Each has a title and groups of entries; an empty group is left out.
-  var RESUME = { text: "Resume", href: "https://freight.cargo.site/m/N3042622597460362339586141958857/Resume.pdf", external: true };
+  var RESUME = { text: "Resume", href: "files/Brian-Le-Resume.pdf", external: true };
   var EMAIL = { text: "Email", href: "mailto:brian.le.de@gmail.com" };
   var LINKEDIN = { text: "LinkedIn", href: "https://www.linkedin.com/in/lebrians/", external: true };
   var INSTAGRAM = { text: "Instagram", href: "https://www.instagram.com/breadcone/", external: true };
@@ -2139,13 +2139,15 @@ function orbFlash(orb, delay) {
       var source = new URL(frame.src);
       var isFile = source.protocol === "file:";
       var targetOrigin = isFile ? "*" : source.origin;
-      var fullHeight = frame.classList.contains("cs-embed--cps-configure");
+      // these frames grow to the full height of the screen inside (no inner scrolling)
+      var fullHeight = frame.classList.contains("cs-embed--cps-configure") ||
+                       frame.classList.contains("cs-embed--cps-monitor");
 
       if (fullHeight) window.addEventListener("message", function (event) {
         var message = event.data;
         if (event.source !== frame.contentWindow ||
             (event.origin !== source.origin && !(isFile && event.origin === "null")) ||
-            !message || message.type !== "cps-configure:height" ||
+            !message || (message.type !== "cps-configure:height" && message.type !== "cps-monitor:height") ||
             !Number.isSafeInteger(message.height) || message.height <= 0) return;
         frame.style.height = message.height + "px";
       });
@@ -2293,10 +2295,24 @@ function orbFlash(orb, delay) {
   var scroll = stage.closest(".cps-monitor__scroll");
   var sizer = stage.parentElement;
 
+  stage.querySelectorAll("[data-monitor-capacity]").forEach(function (gauge) {
+    var capacity = Number(gauge.dataset.monitorCapacity);
+    var [min, max] = gauge.dataset.monitorBand.split(" ").map(Number);
+    var step = Number(gauge.dataset.monitorStep || 1);
+    var percent = min + step * Math.floor(Math.random() * ((max - min) / step + 1));
+    var used = capacity * percent / 100;
+    var arc = gauge.querySelector(".cps-monitor__arc");
+    arc.style.setProperty("--monitor-target", percent * 180 / 100 + "deg");
+    arc.querySelector("span").textContent = percent + "%";
+    arc.querySelector("small").textContent = used + "/" + capacity + " " + gauge.dataset.monitorUnit;
+  });
+
+  var reportHeight = function () {};
   function fit() {
     var scale = scroll.clientWidth / stage.offsetWidth;
     scroll.style.setProperty("--monitor-scale", scale);
-    sizer.style.height = Math.ceil(stage.getBoundingClientRect().height) + "px";
+    sizer.style.height = Math.ceil(parseFloat(getComputedStyle(stage).height) * scale) + "px";
+    reportHeight();
   }
 
   function show(screen) {
@@ -2319,10 +2335,11 @@ function orbFlash(orb, delay) {
   if ("ResizeObserver" in window) {
     var resize = new ResizeObserver(fit);
     resize.observe(scroll);
-    resize.observe(stage);
+    resize.observe(stage, { box: "border-box" });
   } else {
     window.addEventListener("resize", fit);
   }
+  document.fonts.ready.then(fit);
 
   stage.querySelectorAll("[data-monitor-find]").forEach(function (field) {
     var card = field.closest(".cps-monitor__card");
@@ -2347,10 +2364,22 @@ function orbFlash(orb, delay) {
     });
   } else {
     page.classList.add("cps-monitor-embedded");
+    // Tell the case study how tall the whole screen is, so the frame can show
+    // all of it with no scrolling inside.
+    var header = scroll.querySelector(".cps-monitor__header");
+    var parentOrigin = location.protocol === "file:" ? "*" : location.origin;
+    reportHeight = function () {
+      window.parent.postMessage({
+        type: "cps-monitor:height",
+        height: Math.ceil(header.getBoundingClientRect().height + sizer.getBoundingClientRect().height)
+      }, parentOrigin);
+    };
+    reportHeight();
     window.addEventListener("message", function (event) {
       if (event.source !== window.parent ||
           (event.origin !== location.origin && !(location.protocol === "file:" && event.origin === "null"))) return;
       var message = event.data;
+      if (message === "cps-configure:measure") reportHeight();
       if (message && message.type === "cps-preview:theme" &&
           (message.value === "light" || message.value === "dark")) {
         page.dataset.theme = message.value;
@@ -2595,16 +2624,14 @@ function orbFlash(orb, delay) {
     mock.addEventListener("mouseleave", function () {
       if (!mock.contains(document.activeElement)) release();
     });
-    view.addEventListener("focusin", hold);
-    view.addEventListener("focusout", function (event) {
-      if (!mock.contains(event.relatedTarget) && !mock.matches(":hover")) release();
-    });
+    view.addEventListener("focus", hold);
+    view.addEventListener("blur", function () { if (!mock.matches(":hover")) release(); });
     view.addEventListener("touchstart", hold, { passive: true });
     view.addEventListener("touchend", function () { held = false; schedule(RESUME_MS * 3); }, { passive: true });
     view.addEventListener("wheel", function () { if (!held) { stop(); schedule(RESUME_MS * 2); } }, { passive: true });
 
     new IntersectionObserver(function (entries) {
-      visible = entries[0].intersectionRatio >= 0.5;
+      visible = entries[0].isIntersecting;
       if (visible) schedule(PAUSE_MS); else stop();
     }, { threshold: 0.5 }).observe(mock);
 

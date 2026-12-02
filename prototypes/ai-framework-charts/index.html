@@ -248,6 +248,16 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
 .tip__row + .tip__row { border-top: 1px solid var(--gray-70); }
 .tip__row--group { padding-left: 12px; }
 .tip__row--group::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--purple-40); }
+/* Simulation chart: hover the major hour marks to read both lines */
+.sim-hit { fill: transparent; pointer-events: all; cursor: default; }
+.sim-hover { opacity: 0; transition: opacity 110ms var(--ease-std); }
+.sim-hover.is-on { opacity: 1; }
+.sim-hover line { stroke: var(--gray-50); stroke-width: 1; stroke-dasharray: 2 2; }
+.sim-hover .pt-actual { fill: var(--text); stroke: var(--gray-100); stroke-width: 2; }
+.sim-hover .pt-pred { fill: var(--blue-50); stroke: var(--gray-100); stroke-width: 2; }
+.tip--sim { min-width: 220px; }
+.tip--sim .tip__row--group::before { background: var(--text); }
+.tip--sim .tip__row--pred::before { background: var(--blue-50); }
 
 /* compare overlay (the original light screenshot) */
 .ref { position: absolute; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .2s; background: 0 0 / 100% 100% no-repeat; }
@@ -448,6 +458,14 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
           <rect x="533" y="840" width="12" height="12" fill="#f4f4f4"/><text x="549" y="851">Actual Batch Initiators</text>
           </g>
         </svg>
+        <svg class="chart sim-hits a fade" style="--d:1.6s" width="1333" height="888" aria-hidden="true">
+          <g class="sim-hover"><line y1="238" y2="669"/><circle class="pt-pred" r="4"/><circle class="pt-actual" r="4"/></g>
+        </svg>
+        <div class="tip tip--sim" aria-hidden="true">
+          <div class="tip__row"><span data-k="date"></span><span data-k="time"></span></div>
+          <div class="tip__row tip__row--group"><span>Actual Batch Initiators</span><span data-k="actual"></span></div>
+          <div class="tip__row tip__row--group tip__row--pred"><span>Predicted Batch Initiators</span><span data-k="pred"></span></div>
+        </div>
         <div class="ref"></div>
       </div>
     </div>
@@ -755,7 +773,7 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
     });
 
     // Carbon-style tooltip on the Performance metrics dots (values read off the original chart)
-    var tip = stage.querySelector('.tip');
+    var tip = stage.querySelector('.tip:not(.tip--sim)');
     if (tip) {
       var data = [
         ['Run 1', '6/11/25 11:09', 14, 'Yes'], ['Run 2', '6/18/25 11:09', 24, 'Yes'],
@@ -781,6 +799,63 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
           tip.classList.add('is-on');
         });
         hit.addEventListener('mouseleave', function () { dot.classList.remove('is-hot'); tip.classList.remove('is-on'); });
+      });
+    }
+
+    // Simulation chart: hover a major hour mark (03:00 AM, 06:00 AM ...) to read
+    // the actual and predicted initiators there, read straight off the two lines
+    var simTip = stage.querySelector('.tip--sim');
+    if (simTip) {
+      var svg = stage.querySelector('.sim-hits'), hover = svg.querySelector('.sim-hover');
+      var NS = 'http://www.w3.org/2000/svg';
+      var actual = stage.querySelector('.lines .line-actual').getAttribute('d').match(/[\d.]+ [\d.]+/g)
+        .map(function (p) { return p.split(' ').map(Number); });
+      var pred = stage.querySelector('.lines .line-pred').getAttribute('d').match(/[MHV][\d.]+(?: [\d.]+)?/g);
+      function actualY(x) {
+        for (var k = 1; k < actual.length; k++) {
+          var a = actual[k - 1], b = actual[k];
+          if (x <= b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+        }
+        return actual[actual.length - 1][1];
+      }
+      function predY(x) {
+        var y = +pred[0].split(' ')[1], edge = +pred[0].slice(1).split(' ')[0];
+        for (var k = 1; k < pred.length; k++) {
+          var c = pred[k][0], v = +pred[k].slice(1);
+          if (c === 'H') edge = v;
+          else if (x >= edge) y = v;
+        }
+        return y;
+      }
+      function value(y) { return Math.round((669 - y) / 4.79); }   // y 669 = 0, 47.9px per 10
+      var marks = [
+        [488, 'Jan 1, 2026', '03:00 AM'], [563, 'Jan 1, 2026', '06:00 AM'], [638, 'Jan 1, 2026', '09:00 AM'],
+        [713, 'Jan 1, 2026', '12:00 PM'], [788, 'Jan 1, 2026', '03:00 PM'], [863, 'Jan 1, 2026', '06:00 PM'],
+        [937, 'Jan 1, 2026', '09:00 PM'], [1012, 'Jan 2, 2026', '12:00 AM'], [1087, 'Jan 2, 2026', '03:00 AM'],
+        [1162, 'Jan 2, 2026', '06:00 AM']
+      ];
+      marks.forEach(function (m) {
+        var x = m[0], ay = actualY(x), py = predY(x);
+        var hit = document.createElementNS(NS, 'rect');
+        hit.setAttribute('class', 'sim-hit');
+        hit.setAttribute('x', x - 37.5); hit.setAttribute('y', 238);
+        hit.setAttribute('width', 75); hit.setAttribute('height', 431);
+        svg.appendChild(hit);
+        hit.addEventListener('mouseenter', function () {
+          hover.querySelector('line').setAttribute('x1', x);
+          hover.querySelector('line').setAttribute('x2', x);
+          hover.querySelector('.pt-actual').setAttribute('cx', x); hover.querySelector('.pt-actual').setAttribute('cy', ay);
+          hover.querySelector('.pt-pred').setAttribute('cx', x); hover.querySelector('.pt-pred').setAttribute('cy', py);
+          simTip.querySelector('[data-k=date]').textContent = m[1];
+          simTip.querySelector('[data-k=time]').textContent = m[2];
+          simTip.querySelector('[data-k=actual]').textContent = value(ay);
+          simTip.querySelector('[data-k=pred]').textContent = value(py);
+          var w = simTip.offsetWidth, hgt = simTip.offsetHeight, top = Math.min(ay, py);
+          simTip.style.left = (x + 16 + w > 1237 ? x - 16 - w : x + 16) + 'px';   // flip near the right edge
+          simTip.style.top = Math.max(238, Math.min(669 - hgt, top - hgt / 2)) + 'px';
+          hover.classList.add('is-on'); simTip.classList.add('is-on');
+        });
+        hit.addEventListener('mouseleave', function () { hover.classList.remove('is-on'); simTip.classList.remove('is-on'); });
       });
     }
 

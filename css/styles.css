@@ -2485,17 +2485,23 @@ a.work-squares__item:focus-visible {
 
 .cps-monitor-embedded,
 .cps-monitor-embedded body { overflow: hidden; }
+.cps-monitor-embedded .cps-monitor__scroll { aspect-ratio: auto; overflow-y: hidden; }   /* the case study frame grows to fit, so no inner scrolling */
 
 .cps-monitor-embedded .cps-monitor__review { display: none; }
 .cps-monitor-embedded .cps-monitor__frame { max-width: none; }
 
-.cps-monitor__scroll { scrollbar-width: thin; }
+.cps-monitor-page .cps-monitor__scroll {
+  overscroll-behavior-y: auto;
+  scrollbar-width: thin;
+}
 .cps-monitor__scroll:focus-visible { outline-offset: -2px; }
 
 .cps-monitor__header,
 .cps-monitor__sizer {
   overflow: hidden;
 }
+
+.cps-monitor__sizer { position: relative; }
 
 .cps-monitor__header {
   position: sticky;
@@ -2525,6 +2531,8 @@ a.work-squares__item:focus-visible {
   --monitor-arc: #e0e0e0;
   --monitor-selected: #161616;
   --monitor-selected-text: #f4f4f4;
+  position: absolute;
+  inset: 0 auto auto 0;
   padding: 18px 58px 56px;
 }
 
@@ -2537,8 +2545,6 @@ a.work-squares__item:focus-visible {
   --monitor-table-head: #393939;
   --monitor-node-head: #393939;
   --monitor-arc: #525252;
-  --monitor-selected: #f4f4f4;
-  --monitor-selected-text: #161616;
 }
 
 .cps-monitor-page[data-screen="nodes"] .cps-monitor__stage { padding-bottom: 24px; }
@@ -2729,6 +2735,20 @@ a.work-squares__item:focus-visible {
   color: var(--monitor-selected-text);
 }
 
+.cps-monitor-page[data-theme="dark"] .cps-monitor__tabs button[aria-pressed="true"] {
+  background: transparent;
+  color: inherit;
+}
+
+.cps-monitor-page[data-theme="dark"] .cps-monitor__tabs button[aria-pressed="true"]:not(:focus-visible) {
+  outline: 1px solid #a8a8a8;
+  outline-offset: -1px;
+}
+
+.cps-monitor-page[data-theme="dark"] .cps-monitor__tabs button[aria-pressed="true"] + button {
+  border-inline-start-color: transparent;
+}
+
 .cps-monitor__tabs button:not(:disabled) { cursor: pointer; }
 
 .cps-monitor__inventory,
@@ -2775,6 +2795,7 @@ a.work-squares__item:focus-visible {
 }
 
 .cps-monitor__arc::after {
+  --monitor-sweep: var(--monitor-target, 90deg);
   background: linear-gradient(90deg, #20a9e0, #5572ef);
   mask-image: var(--monitor-ring), conic-gradient(from 270deg, #000 0deg var(--monitor-sweep), transparent var(--monitor-sweep));
   mask-composite: intersect;
@@ -2813,7 +2834,7 @@ a.work-squares__item:focus-visible {
 .cps-monitor__search input::placeholder { color: var(--config-muted); }
 
 .cps-monitor__table-tools { justify-content: flex-end; }
-.cps-monitor__table-tools .cps-monitor__search { width: 170px; }
+.cps-monitor__table-tools .cps-monitor__search { width: 170px; margin-inline-end: auto; }
 .cps-monitor__table-tools .cps-monitor__primary { min-width: 150px; }
 
 .cps-monitor__tool {
@@ -3380,10 +3401,14 @@ a.work-squares__item:focus-visible {
 /* Cloud Pak System login screen (prototypes/cloud-pak-system-login) */
 .cs-panel .cs-embed--cpslogin { aspect-ratio: 1600 / 1035; }
 .cs-panel .cs-embed--cpshome  { aspect-ratio: 1440 / 1682; }   /* prototypes/cloud-pak-system-home */
+.cs-panel .cs-embed--aiops    { aspect-ratio: 2198 / 1443; }   /* prototypes/cloud-pak-aiops (same crop as the homepage card) */
 .cs-panel .cs-embed--cps-monitor {
   aspect-ratio: 16 / 10;
   background: #f3f3f3;
 }
+/* starting heights until the screen reports its real height (js/main.js), so it shows in full with no inner scrolling */
+.cs-panel .cs-embed--cps-monitor-dashboard { aspect-ratio: 980 / 969; }
+.cs-panel .cs-embed--cps-monitor-nodes { aspect-ratio: 980 / 872; }
 
 .cs-panel .cs-embed--cps-configure {
   aspect-ratio: 1300 / 1657;
@@ -6678,4 +6703,191 @@ html.is-preview .home__right {
   border: 0;
   border-top: var(--line);
   background: #000;
+}
+
+/* =========================================================
+   Resume page (resume.html)
+   Uses the case study boxes (version 2 layout: text column, 1px divider,
+   wide column). Inside the wide column, entries sit on a two-column grid:
+   dates/years on the left in the serif, the entry on the right, like the PDF.
+   Companies are separated by a line that runs edge to edge of the column.
+   ========================================================= */
+.resume .cs-media {
+  font-size: var(--text-small);
+  line-height: calc(var(--leading-body) + 0.1);
+}
+
+/* Profile statement: large sans, like the homepage statement */
+.rs-statement {
+  max-width: 40em;
+  font-size: var(--text-card-title);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: pretty;
+}
+
+/* Contact list: bold label, serif value (as in the PDF) */
+.rs-contact {
+  --oval-stroke: 1.5px;
+  --oval-closed: 1;
+}
+
+.rs-contact > div + div {
+  margin-top: calc(var(--text-small) * 0.7);
+}
+
+.rs-contact dt {
+  font-weight: var(--weight-bold);
+}
+
+.rs-contact dd,
+.rs-when,
+.rs-note {
+  font-family: var(--font-serif);
+  letter-spacing: var(--tracking-serif);
+  font-variation-settings: var(--serif-axes);
+  font-style: italic;
+  font-weight: var(--weight-serif-light);
+}
+
+.rs-contact a {
+  display: inline-block;
+}
+
+/* Download button: a bordered box; on hover it fills blue and the
+   content turns white, and the arrow nudges down */
+.rs-download {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u);
+  margin-top: calc(var(--text-small) * 1.4 * 1.5);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2);
+  border: var(--line);
+  background: var(--color-box);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--hover-duration) ease, color var(--hover-duration) ease;
+}
+
+.rs-download .icon {
+  height: 1.2em;
+  rotate: 45deg; /* the south-east arrow, turned to point straight down */
+  transition: filter var(--hover-duration) ease, translate var(--hover-duration) ease;
+}
+
+.rs-download:hover,
+.rs-download:focus-visible {
+  background: var(--color-hover);
+  color: var(--color-hover-text);
+}
+
+.rs-download:hover .icon,
+.rs-download:focus-visible .icon {
+  filter: invert(1);
+  translate: 0 0.15em;
+}
+
+.rs-download:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Entries */
+.rs-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  column-gap: var(--cs-gutter);
+  row-gap: calc(var(--text-small) * 1.4 * 1.5);
+}
+
+/* One line between companies, edge to edge of the column */
+.rs-group + .rs-group {
+  margin: var(--cs-pad) calc(var(--cs-pad) * -1) 0;
+  padding: var(--cs-pad) var(--cs-pad) 0;
+  border-top: var(--line);
+}
+
+.rs-org {
+  grid-column: 2;
+  font-size: calc(var(--text-small) * 0.85);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.rs-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.rs-what {
+  max-width: 40em;
+}
+
+.rs-what h4 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--weight-bold);
+}
+
+.rs-what h4 + p {
+  margin-top: calc(var(--text-small) * 0.2);
+}
+
+.rs-org + .rs-row {
+  margin-top: calc(var(--text-small) * -0.7); /* company sits close to its first role */
+}
+
+/* Skills: an even three-column list */
+.rs-skills {
+  columns: 3;
+  column-gap: var(--cs-gutter);
+}
+
+.rs-skills li {
+  break-inside: avoid;
+}
+
+.rs-skills li + li {
+  margin-top: calc(var(--text-small) * 0.5);
+}
+
+@media (max-width: 800px) {
+  .rs-skills {
+    columns: 2;
+  }
+}
+
+/* Phones: dates sit above each entry */
+@media (max-width: 600px) {
+  .rs-group {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: calc(var(--text-small) * 1.4);
+  }
+
+  .rs-org {
+    grid-column: 1;
+  }
+
+  .rs-org + .rs-row {
+    margin-top: 0;
+  }
+
+  .rs-row {
+    row-gap: calc(var(--text-small) * 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-download,
+  .rs-download .icon {
+    transition: none;
+  }
+
+  .rs-download:hover .icon,
+  .rs-download:focus-visible .icon {
+    translate: none;
+  }
 }

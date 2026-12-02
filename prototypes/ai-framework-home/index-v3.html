@@ -258,6 +258,11 @@ body {
 
 .tile { transform-box: view-box; }
 
+/* ?grow (last case study embed): after the intro and a short pause, the
+   "Not configured" cards switch to configured in a quick ripple, each one
+   getting its green tag, arrow and blue aura at the same moment. */
+.card.is-growing { transition: background-color .3s var(--ease-in), border-color .3s var(--ease-in), --card-fill 110ms cubic-bezier(.2, 0, .38, .9); }
+
 @media (prefers-reduced-motion: reduce) {
   .js .stage:not(.play) .a { opacity: 1; }
   .play .a, .play .led, .play .ai-glow, .play .ai-sheen, .play .card__glow { animation: none; }
@@ -600,6 +605,42 @@ body {
     }, { threshold: steps });
     io.observe(viewport);
   });
+
+  // ?grow: configure the future use cases one at a time, then give them the aura
+  var grow = /[?&]grow\b/.test(location.search);
+  var future = Array.prototype.slice.call(stage.querySelectorAll('.card:not(.card--configured)'));
+  var originals = future.map(function (card) { return card.innerHTML; });
+  var timers = [];
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var START = 5, EACH = 0.15;   // seconds: after the intro + a short pause, then a new card every 0.15s
+
+  function configure(card) {
+    card.classList.add('card--configured', 'is-growing');
+    card.querySelector('.card__foot').innerHTML =
+      '<span class="tag tag--green a"><svg class="icon"><use href="#i-check"/></svg>Configured</span>' +
+      '<span class="card__arrow a"><svg class="icon"><use href="#i-arrow"/></svg></span>';
+  }
+  function light(card, d) {
+    card.insertAdjacentHTML('afterbegin',
+      '<span class="card__lit a" style="--d:' + d + 's"></span><span class="card__glow" style="--d:' + d + 's"></span>');
+  }
+  function resetGrow() {
+    timers.forEach(clearTimeout); timers = [];
+    future.forEach(function (card, i) {
+      card.classList.remove('card--configured', 'is-growing');
+      card.innerHTML = originals[i];
+    });
+  }
+  function startGrow() {
+    resetGrow();
+    if (!grow || reduce) return;
+    // tag, arrow and glow all arrive together on each card
+    future.forEach(function (card, i) {
+      timers.push(setTimeout(function () { configure(card); light(card, 0); }, (START + i * EACH) * 1000));
+    });
+  }
+  var basePlay = play;
+  play = function () { basePlay(); startGrow(); };
 
   document.getElementById('replay').addEventListener('click', play);
   document.addEventListener('keydown', function (e) {
