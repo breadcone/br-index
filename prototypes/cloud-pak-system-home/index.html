@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cloud Pak System home, dark (prototype)</title>
+<script>document.documentElement.classList.add("js"); if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
+<style>
+/* Cloud Pak System "Getting started" home, rebuilt in Carbon dark.
+   Top on black with the art, Help and documentation on Gray 100.
+   Hero styled after the AI Framework home (two-line title, light glow
+   art behind), using images/projects/cloud-pak-system/home-background.webp.
+   Drawn on a 1440px canvas and scaled to the window width. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: block;
+  src: url("../ai-framework-home/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); }
+
+:root {
+  --gray-10: #f4f4f4; --gray-30: #c6c6c6; --gray-50: #8d8d8d; --gray-60: #6f6f6f; --gray-70: #525252;
+  --gray-80: #393939; --gray-90: #262626; --gray-100: #161616;
+  --blue-20: #d0e2ff; --blue-40: #78a9ff; --blue-50: #4589ff; --blue-70: #0043ce;
+  --ease: cubic-bezier(0, 0, .3, 1); --ease-std: cubic-bezier(.2, 0, .38, .9);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gray-100); }
+body { overflow-x: hidden; }
+.embedded, .embedded body { overflow: hidden; }   /* inside the case study: the frame is sized to fit, never scroll */
+.sizer { position: relative; width: 100%; overflow: hidden; }
+.app {
+  position: absolute; top: 0; left: 0; width: 1440px;
+  transform-origin: 0 0; transform: scale(var(--s, 1));
+  background: var(--gray-100); color: var(--gray-10);
+  font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 20px; letter-spacing: .16px; -webkit-font-smoothing: antialiased;
+}
+.icon { display: block; width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+a { color: inherit; text-decoration: none; }
+
+/* header */
+.hdr { position: relative; z-index: 3; height: 48px; display: flex; align-items: center; background: var(--gray-100); border-bottom: 1px solid var(--gray-80); }
+.hdr__menu { width: 48px; height: 47px; display: grid; place-items: center; }
+.hdr__menu .icon, .hdr__btn .icon { width: 20px; height: 20px; }
+.hdr__name { margin-left: 10px; }
+.hdr__name b { font-weight: 600; }
+.hdr__actions { margin-left: auto; display: flex; }
+.hdr__btn { width: 48px; height: 47px; display: grid; place-items: center; }
+
+/* hero (Gray 100) */
+.top { position: relative; overflow: hidden; background: #000; }   /* solid black wherever the art isn't */
+.hero { position: relative; height: 540px; overflow: hidden; border-bottom: 1px solid var(--gray-80); }   /* subtle line before the cards */   /* + the cards section's 52px top padding = ~150px from the paragraph to the cards */   /* ~100px between the paragraph and the cards */
+/* the art is mirrored so the beam falls from the top right and the text side stays dark */
+/* the art is as tall as the title area only, anchored right (mirrored, so
+   "left" here is the right edge); its own left edge is black and meets the fill */
+.hero__art {
+  position: absolute; inset: 0;
+  background: url("../../images/projects/cloud-pak-system/home-background.webp") 0 50% / auto 100% no-repeat;
+  transform: scaleX(-1); transform-origin: 50% 50%;
+}
+.hero__text { position: absolute; left: 52px; top: 42px; width: 900px; }   /* top left: 52px to the title's letters, in line with "Let's get to work." */
+.hero__title { margin: 0; font-size: 36px; line-height: 44px; font-weight: 400; letter-spacing: 0; }
+.hero__title span { display: block; }
+.hero__title b { font-weight: 600; }
+.tag {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 12px; vertical-align: middle;
+  font-size: 12px; line-height: 16px; letter-spacing: .32px; background: var(--blue-70); color: var(--blue-20);   /* Carbon blue tag, dark */
+}
+.tag b { font-weight: 600; margin-right: 4px; }
+.hero__title .tag { display: inline-flex; margin-left: 16px; vertical-align: 9px; }   /* Rack 51 sits next to "Cloud Pak System" */
+.hero__desc { margin: 16px 0 0; max-width: 600px; font-size: 16px; line-height: 24px; color: var(--gray-10); }   /* 16/24 body, runs 3 lines */
+/* Carbon primary button (lg, 48px) with its icon on the right */
+.btn-primary {
+  position: absolute; left: 52px; bottom: 52px;               /* bottom-left of the hero, same 52px as the title's corner */
+  display: inline-flex; align-items: center; height: 48px; padding: 0 64px 0 16px;
+  background: var(--blue-60, #0f62fe); color: #fff; font-size: 14px; line-height: 18px; letter-spacing: .16px;
+  transition: background-color 110ms var(--ease-std);
+}
+.btn-primary:hover { background: #0050e6; }                  /* Carbon button-primary-hover */
+.btn-primary .icon { position: absolute; right: 16px; top: 16px; width: 16px; height: 16px; }
+
+/* cards: their own section on Gray 100 (Brian swapped out the blue aura) */
+.work { position: relative; padding: 45px 52px 52px; background: var(--gray-100); }   /* 45 + the heading's 7px of line space = 52 to its letters */
+.work__title { margin: 0 0 24px; font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: 0; }   /* Carbon heading-03 */
+
+/* cards (sit at the bottom of the hero, like the AI Framework home) */
+.cards { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* solid Carbon cards on the Gray 100 section (the glass only worked over the art/aura) */
+.card {
+  position: relative; min-height: 288px; padding: 32px 32px 64px; background: var(--gray-90);
+  display: flex; flex-direction: column; transition: background-color 110ms var(--ease-std);
+}
+/* blue aura, like the AI Framework home's lit cards but bluer: a Blue 50 wash
+   rising from the bottom and a Blue 40 edge that fades in toward the bottom.
+   It's a see-through layer, so the hover colour still shows through. */
+.card__lit {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(69 137 255 / 0) 55%, rgb(69 137 255 / .14) 100%);   /* soft, lower part only */
+  border: 1px solid; border-image: linear-gradient(180deg, rgb(120 169 255 / 0) 50%, rgb(120 169 255 / .5) 100%) 1;
+}
+/* light glow: an extra wash at the very bottom that slowly breathes in and out */
+.card__lit::after {
+  content: ""; position: absolute; inset: 0; opacity: 0;
+  background: linear-gradient(180deg, rgb(69 137 255 / 0) 65%, rgb(69 137 255 / .12) 100%);
+  will-change: opacity;   /* keeps Chrome's hand cursor on the links while it runs */
+}
+.play .card__lit::after { animation: breathe 4s ease-in-out 3.6s infinite alternate; }
+.paused .card__lit::after { animation-play-state: paused; }
+@keyframes breathe { to { opacity: 1; } }
+.card > :where(:not(.card__lit)) { position: relative; }   /* content above the aura; low specificity so .card__foot stays absolute */
+.card:hover { background: #333333; }                         /* Carbon layer-hover-01, g100 */
+.picto { display: block; width: 32px; height: 32px; color: var(--blue-40); fill: currentColor; }
+.card__title { margin-top: 40px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
+.card__desc { margin-top: 8px; color: var(--gray-30); }
+.card__foot { position: absolute; left: 32px; right: 24px; bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+.icon--link { width: 20px; height: 20px; color: var(--blue-40); }
+
+/* help and documentation (Gray 90) */
+.help { position: relative; background: var(--gray-100); border-top: 1px solid var(--gray-80); padding: 96px 52px 104px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.help__intro { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0 32px; }   /* rack lines up with the tile grid */
+.help__rack { display: block; width: auto; height: 408px; }   /* same height as the two rows of tiles */
+.help__docs { grid-column: 2 / span 3; }
+.model { display: flex; align-items: center; gap: 12px; height: 40px; margin-top: -8px; }
+.model b { font-weight: 600; }
+.model .icon { color: var(--gray-30); }
+.tiles { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { position: relative; min-height: 200px; padding: 32px 32px 56px; background: var(--gray-90); display: flex; flex-direction: column;
+  transition: background-color 110ms var(--ease-std); }
+.tile:hover { background: #333333; }                         /* Carbon layer-hover-01, g100 */
+.tile__title { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: 0; }
+.tile__desc { margin-top: 8px; color: var(--gray-30); }
+.tile .icon--link { position: absolute; right: 24px; bottom: 24px; }
+
+/* motion: the top builds in on load; Help builds in when it scrolls into view */
+@keyframes rise   { from { opacity: 0; transform: translateY(16px); } }
+@keyframes settle { from { opacity: 0; transform: scaleX(-1) scale(1.05); } to { transform: scaleX(-1); } }
+@keyframes fade   { from { opacity: 0; } }
+.js .app:not(.play) .a, .js .help:not(.play) .b { opacity: 0; }
+.play .a, .help.play .b { animation: var(--k, rise) var(--t, .8s) var(--ease) var(--d, 0s) both; }
+.play .hdr { --k: fade; --t: .5s; }
+.play .card__lit { --k: fade; --t: .9s; }
+.play .hero__art { --k: settle; --t: 2.4s; --d: .1s; }
+@media (prefers-reduced-motion: reduce) {
+  .js .app:not(.play) .a, .js .help:not(.play) .b { opacity: 1; }
+  .play .a, .help.play .b, .play .card__lit::after { animation: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Brian's card pictograms (images/projects/cloud-pak-system/icons), inlined so they can be tinted -->
+  <symbol id="p-rocket" viewBox="0 0 32 32"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><g transform="translate(-80, -252)" fill="currentColor"><g transform="translate(48, 220)"><g transform="translate(32, 32)"><path d="M7.288,23.292 L15.285,15.295 L16.699,16.709 L8.702,24.706 L7.288,23.292 Z M17,30.000003 C16.8733466,30.0003081 16.7477876,29.9765537 16.63,29.93 C16.2965055,29.7970542 16.0598711,29.4955363 16.01,29.14 L15.01,22.14 L17.01,21.86 L17.76,27.13 L21,24.52 L21,17 C20.9984632,16.734197 21.1028135,16.4787188 21.29,16.29 L25.36,12.22 C27.0539316,10.5375593 28.0045367,8.24746528 28,5.86 L28,4 L26.14,4 C23.7525347,3.99546332 21.4624407,4.94606838 19.78,6.64 L15.71,10.71 C15.5212812,10.8971865 15.265803,11.0015368 15,11 L7.48,11 L4.87,14.26 L10.14,15.01 L9.86,17.01 L2.86,16.01 C2.50446371,15.9601289 2.20294577,15.7234945 2.07,15.39 C1.93536981,15.0540809 1.9927367,14.671635 2.22,14.39 L6.22,9.39 C6.4066359,9.14750733 6.69402432,9.00381311 7,9 L14.59,9 L18.36,5.22 C20.418621,3.14980911 23.2204942,1.99016491 26.14,1.99993795 L28,1.99993795 C29.1045695,1.99993795 30.0000621,2.8954305 30.0000621,4 L30.0000621,5.86 C30.0098351,8.77950577 28.8501909,11.581379 26.78,13.64 L23,17.41 L23,25 C22.9985972,25.304272 22.8587374,25.5913526 22.62,25.78 L17.62,29.78 C17.4440607,29.9211606 17.2255642,29.9986916 17,30.000003 Z"></path></g></g></g></g></symbol>
+  <symbol id="p-cluster" viewBox="0 0 32 32"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><g transform="translate(-386, -252)" fill="currentColor"><g transform="translate(48, 220)"><g transform="translate(338, 32)"><path d="M26,22 C25.2879004,22.0037 24.5900096,22.1995931 23.98,22.567 L20.167,18.753 C21.2778616,17.0857579 21.2778616,14.9142421 20.167,13.247 L22.714,10.7 C24.0443586,11.3408023 25.6429292,10.9285523 26.4974712,9.72429341 C27.3520132,8.52003447 27.2132906,6.87500142 26.1691446,5.83085543 C25.1249986,4.78670945 23.4799655,4.64798676 22.2757066,5.5025288 C21.0714477,6.35707084 20.6591977,7.95564136 21.3,9.286 L18.753,11.833 C17.0857579,10.7221384 14.9142421,10.7221384 13.247,11.833 L9.433,8.019 C9.80023363,7.40928166 9.99612017,6.71175975 10,6 C10,3.790861 8.209139,2 6,2 C3.790861,2 2,3.790861 2,6 C2,8.209139 3.790861,10 6,10 C6.71209962,9.99629998 7.40999038,9.80040688 8.02,9.433 L11.833,13.247 C10.7221384,14.9142421 10.7221384,17.0857579 11.833,18.753 L8.019,22.567 C7.40926186,22.1998122 6.7117528,22.0039293 6,22 C3.790861,22 2,23.790861 2,26 C2,28.209139 3.790861,30 6,30 C8.209139,30 10,28.209139 10,26 C9.99629998,25.2879004 9.80040688,24.5900096 9.433,23.98 L13.247,20.167 C13.7788199,20.5214667 14.3740286,20.770008 15,20.899 L15,24.184 C13.6224533,24.6710363 12.7961279,26.0796662 13.0432043,27.5197331 C13.2902807,28.9597999 14.5388911,30.0124271 16,30.0124271 C17.4611089,30.0124271 18.7097193,28.9597999 18.9567957,27.5197331 C19.2038721,26.0796662 18.3775467,24.6710363 17,24.184 L17,20.899 C17.6259714,20.770008 18.2211801,20.5214667 18.753,20.167 L22.567,23.981 C22.1997664,24.5907183 22.0038798,25.2882403 22,26 C22,28.209139 23.790861,30 26,30 C28.209139,30 30,28.209139 30,26 C30,23.790861 28.209139,22 26,22 L26,22 Z M16,13 C17.6568542,13 19,14.3431458 19,16 C19,17.6568542 17.6568542,19 16,19 C14.3431458,19 13,17.6568542 13,16 C13.0016537,14.3438312 14.3438312,13.0016537 16,13 L16,13 Z M4,6 C4,4.8954305 4.8954305,4 6,4 C7.1045695,4 8,4.8954305 8,6 C8,7.1045695 7.1045695,8 6,8 C4.89588748,7.99889754 4.00110246,7.10411252 4,6 L4,6 Z M6,28 C4.8954305,28 4,27.1045695 4,26 C4,24.8954305 4.8954305,24 6,24 C7.1045695,24 8,24.8954305 8,26 C7.99889754,27.1041125 7.10411252,27.9988975 6,28 L6,28 Z M26,28 C24.8954305,28 24,27.1045695 24,26 C24,24.8954305 24.8954305,24 26,24 C27.1045695,24 28,24.8954305 28,26 C27.9983479,27.1038844 27.1038844,27.9983479 26,28 L26,28 Z"></path></g></g></g></g></symbol>
+  <symbol id="p-chart" viewBox="0 0 32 32"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><g transform="translate(-692, -252)" fill="currentColor"><g transform="translate(48, 220)"><g transform="translate(644, 32)"><path d="M9,8 C9.55228475,8 10,7.55228475 10,7 C10,6.44771525 9.55228475,6 9,6 C8.44771525,6 8,6.44771525 8,7 C8,7.55228475 8.44771525,8 9,8 Z M27,22.14 L27,18 C27,16.8954305 26.1045695,16 25,16 L17,16 L17,12 L26,12 C27.1045695,12 28,11.1045695 28,10 L28,4 C28,2.8954305 27.1045695,2 26,2 L6,2 C4.8954305,2 4,2.8954305 4,4 L4,10 C4,11.1045695 4.8954305,12 6,12 L15,12 L15,16 L7,16 C5.8954305,16 5,16.8954305 5,18 L5,22.14 C3.04969328,22.643567 1.77807479,24.5187867 2.03188121,26.5170005 C2.28568764,28.5152143 3.98573188,30.0129833 6,30.0129833 C8.01426812,30.0129833 9.71431236,28.5152143 9.96811879,26.5170005 C10.2219252,24.5187867 8.95030672,22.643567 7,22.14 L7,18 L15,18 L15,22 L12,22 L12,30 L20,30 L20,22 L17,22 L17,18 L25,18 L25,22.14 C23.0496933,22.643567 21.7780748,24.5187867 22.0318812,26.5170005 C22.2856876,28.5152143 23.9857319,30.0129833 26,30.0129833 C28.0142681,30.0129833 29.7143124,28.5152143 29.9681188,26.5170005 C30.2219252,24.5187867 28.9503067,22.643567 27,22.14 Z M8,26 C8,27.1045695 7.1045695,28 6,28 C4.8954305,28 4,27.1045695 4,26 C4,24.8954305 4.8954305,24 6,24 C7.1045695,24 8,24.8954305 8,26 Z M18,24 L18,28 L14,28 L14,24 L18,24 Z M6,10 L6,4 L26,4 L26,10 L6,10 Z M26,28 C24.8954305,28 24,27.1045695 24,26 C24,24.8954305 24.8954305,24 26,24 C27.1045695,24 28,24.8954305 28,26 C28,27.1045695 27.1045695,28 26,28 Z"></path></g></g></g></g></symbol>
+  <symbol id="p-idea" viewBox="0 0 32 32"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><g transform="translate(-998, -252)" fill="currentColor"><g transform="translate(48, 220)"><g transform="translate(950, 32)"><path d="M11,24 L21,24 L21,26 L11,26 L11,24 Z M13,28 L19,28 L19,30 L13,30 L13,28 Z M16,2 C10.4771525,2 6,6.4771525 6,12 C5.86281448,14.9482372 7.14997382,17.7829639 9.46,19.62 C10.46,20.55 11,21.08 11,22 L13,22 C13,20.16 11.89,19.13 10.81,18.14 C8.91217929,16.6866794 7.85936709,14.3862285 8,12 C8.00000007,7.58172205 11.581722,4 16,4 C20.418278,4 23.9999999,7.58172205 24,12 C24.1383,14.3880382 23.0815782,16.6888439 21.18,18.14 C20.11,19.14 19,20.14 19,22 L21,22 C21,21.08 21.53,20.55 22.54,19.61 C24.8484207,17.7761041 26.1355801,14.9450974 26,12 C26,9.3478351 24.9464316,6.80429597 23.0710678,4.92893219 C21.195704,3.0535684 18.6521649,2 16,2 Z"></path></g></g></g></g></symbol>
+  <!-- Carbon icons (@carbon/icons 11.92) -->
+  <symbol id="i-rocket" viewBox="0 0 32 32"><path d="M6.34 19H17.65V21H6.34z" transform="rotate(-45 11.995 20.002)"/><path d="M17,30a1,1,0,0,1-.37-.07,1,1,0,0,1-.62-.79l-1-7,2-.28.75,5.27L21,24.52V17a1,1,0,0,1,.29-.71l4.07-4.07A8.94,8.94,0,0,0,28,5.86V4H26.14a8.94,8.94,0,0,0-6.36,2.64l-4.07,4.07A1,1,0,0,1,15,11H7.48L4.87,14.26l5.27.75-.28,2-7-1a1,1,0,0,1-.79-.62,1,1,0,0,1,.15-1l4-5A1,1,0,0,1,7,9h7.59l3.77-3.78A10.92,10.92,0,0,1,26.14,2H28a2,2,0,0,1,2,2V5.86a10.92,10.92,0,0,1-3.22,7.78L23,17.41V25a1,1,0,0,1-.38.78l-5,4A1,1,0,0,1,17,30Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 32 32"><path d="M4 6H28V8H4z"/><path d="M4 24H28V26H4z"/><path d="M4 12H28V14H4z"/><path d="M4 18H28V20H4z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 32 32"><path d="M26,4H6A2,2,0,0,0,4,6V26a2,2,0,0,0,2,2H26a2,2,0,0,0,2-2V6A2,2,0,0,0,26,4Zm0,2v4H6V6ZM6,26V12H26V26Z" transform="translate(0 .01)"/><path d="M10.76 16.18 13.58 19.01 10.76 21.84 12.17 23.25 16.41 19.01 12.17 14.77 10.76 16.18z"/></symbol>
+  <symbol id="i-notification" viewBox="0 0 32 32"><path d="M28.7071,19.293,26,16.5859V13a10.0136,10.0136,0,0,0-9-9.9492V1H15V3.0508A10.0136,10.0136,0,0,0,6,13v3.5859L3.2929,19.293A1,1,0,0,0,3,20v3a1,1,0,0,0,1,1h7v.7768a5.152,5.152,0,0,0,4.5,5.1987A5.0057,5.0057,0,0,0,21,25V24h7a1,1,0,0,0,1-1V20A1,1,0,0,0,28.7071,19.293ZM19,25a3,3,0,0,1-6,0V24h6Zm8-3H5V20.4141L7.707,17.707A1,1,0,0,0,8,17V13a8,8,0,0,1,16,0v4a1,1,0,0,0,.293.707L27,20.4141Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/><circle cx="16" cy="23.5" r="1.5"/><path d="M17,8H15.5A4.49,4.49,0,0,0,11,12.5V13h2v-.5A2.5,2.5,0,0,1,15.5,10H17a2.5,2.5,0,0,1,0,5H15v4.5h2V17a4.5,4.5,0,0,0,0-9Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 32 32"><path d="M16,8a5,5,0,1,0,5,5A5,5,0,0,0,16,8Zm0,8a3,3,0,1,1,3-3A3.0034,3.0034,0,0,1,16,16Z"/><path d="M16,2A14,14,0,1,0,30,16,14.0158,14.0158,0,0,0,16,2ZM10,26.3765V25a3.0033,3.0033,0,0,1,3-3h6a3.0033,3.0033,0,0,1,3,3v1.3765a11.8989,11.8989,0,0,1-12,0Zm13.9925-1.4507A5.0016,5.0016,0,0,0,19,20H13a5.0016,5.0016,0,0,0-4.9925,4.9258,12,12,0,1,1,15.985,0Z"/></symbol>
+  <symbol id="i-switcher" viewBox="0 0 32 32"><path d="M14 4H18V8H14z"/><path d="M4 4H8V8H4z"/><path d="M24 4H28V8H24z"/><path d="M14 14H18V18H14z"/><path d="M4 14H8V18H4z"/><path d="M24 14H28V18H24z"/><path d="M14 24H18V28H14z"/><path d="M4 24H8V28H4z"/><path d="M24 24H28V28H24z"/></symbol>
+  <symbol id="i-launch" viewBox="0 0 32 32"><path d="M26,28H6a2.0027,2.0027,0,0,1-2-2V6A2.0027,2.0027,0,0,1,6,4H16V6H6V26H26V16h2V26A2.0027,2.0027,0,0,1,26,28Z"/><path d="M20 2 20 4 26.586 4 18 12.586 19.414 14 28 5.414 28 12 30 12 30 2 20 2z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 32 32"><path d="M18 6 16.57 7.393 24.15 15 4 15 4 17 24.15 17 16.57 24.573 18 26 28 16 18 6z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 32 32"><path d="M16 10 26 20 24.6 21.4 16 12.8 7.4 21.4 6 20z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 32 32"><path d="M16 22 6 12 7.4 10.6 16 19.2 24.6 10.6 26 12z"/></symbol>
+</svg>
+<div class="sizer">
+  <div class="app" aria-label="IBM Cloud Pak System getting started page in dark theme">
+    <header class="hdr a">
+      <span class="hdr__menu"><svg class="icon"><use href="#i-menu"/></svg></span>
+      <span class="hdr__name">IBM <b>Cloud Pak System</b></span>
+      <span class="hdr__actions">
+        <span class="hdr__btn"><svg class="icon"><use href="#i-terminal"/></svg></span>
+        <span class="hdr__btn"><svg class="icon"><use href="#i-notification"/></svg></span>
+        <span class="hdr__btn"><svg class="icon"><use href="#i-help"/></svg></span>
+        <span class="hdr__btn"><svg class="icon"><use href="#i-user"/></svg></span>
+        <span class="hdr__btn"><svg class="icon"><use href="#i-switcher"/></svg></span>
+      </span>
+    </header>
+
+    <div class="top">
+      <section class="hero">
+        <div class="hero__art a"></div>
+        <div class="hero__text">
+          <h1 class="hero__title">
+            <span class="a" style="--d:.3s">IBM <b>Cloud Pak System</b><span class="tag tag--blue">Rack 51</span></span>
+          </h1>
+          <p class="hero__desc a" style="--d:.45s">This system of hardware and software with multiple virtualization options helps you build, deploy, and manage containerized applications and Kubernetes workloads on premises, at the edge or on any cloud.</p>
+        </div>
+        <a class="btn-primary a" style="--d:.6s" href="#" tabindex="-1">Deploy an application<svg class="icon"><use href="#i-rocket"/></svg></a>
+      </section>
+      <section class="work">
+      <h2 class="work__title a" style="--d:.7s">Let&rsquo;s get to work.</h2>
+      <div class="cards">
+      <a class="card a" style="--d:1.0s" href="#" tabindex="-1">
+        <span class="card__lit a" style="--d:2.20s"></span>
+        <svg class="picto" aria-hidden="true"><use href="#p-rocket"/></svg>
+        <span class="card__title">Provision environments</span>
+        <span class="card__desc">Deploy new environments that run on Red Hat&reg; OpenShift clusters.</span>
+        <span class="card__foot"><span class="tag"><b>5</b> Ready to deploy</span><svg class="icon icon--link"><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="card a" style="--d:1.12s" href="#" tabindex="-1">
+        <span class="card__lit a" style="--d:2.32s"></span>
+        <svg class="picto" aria-hidden="true"><use href="#p-cluster"/></svg>
+        <span class="card__title">Manage clusters</span>
+        <span class="card__desc">View deployed clusters and monitor resource utilization.</span>
+        <span class="card__foot"><span class="tag"><b>23</b> Deployed clusters</span><svg class="icon icon--link"><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="card a" style="--d:1.24s" href="#" tabindex="-1">
+        <span class="card__lit a" style="--d:2.44s"></span>
+        <svg class="picto" aria-hidden="true"><use href="#p-chart"/></svg>
+        <span class="card__title">Access System console</span>
+        <span class="card__desc">Manage cloud and hardware resources in the System console.</span>
+        <span class="card__foot"><span class="tag">IaaS Interface</span><svg class="icon icon--link"><use href="#i-launch"/></svg></span>
+      </a>
+      <a class="card a" style="--d:1.36s" href="#" tabindex="-1">
+        <span class="card__lit a" style="--d:2.56s"></span>
+        <svg class="picto" aria-hidden="true"><use href="#p-idea"/></svg>
+        <span class="card__title">Knowledge Center</span>
+        <span class="card__desc">Read documentation and learn more about new features and improvements.</span>
+        <span class="card__foot"><span class="tag"><b>2</b> Updates</span><svg class="icon icon--link"><use href="#i-launch"/></svg></span>
+      </a>
+      </div>
+      </section>
+    </div>
+
+    <section class="help">
+      <div class="help__intro">
+        <img class="help__rack b" style="--d:.1s" src="../../images/projects/cloud-pak-system/dashboard-rack.webp" width="733" height="1422" alt="Black Cloud Pak System server rack with blue diagonal accents">
+      </div>
+      <div class="help__docs">
+        <div class="model b" style="--d:.15s"><b>Model type</b> <span class="tag">W3500</span> <svg class="icon"><use href="#i-down"/></svg></div>
+        <div class="tiles">
+        <a class="tile b" style="--d:0.25s" href="#" tabindex="-1">
+          <span class="tile__title">What&rsquo;s new</span>
+          <span class="tile__desc">Each release offers new functions and improvements that help you innovate on the cloud.</span>
+          <svg class="icon icon--link"><use href="#i-launch"/></svg>
+        </a>
+        <a class="tile b" style="--d:0.35s" href="#" tabindex="-1">
+          <span class="tile__title">Product overview</span>
+          <span class="tile__desc">Get an overview on how to manage resources on Cloud Pak System.</span>
+          <svg class="icon icon--link"><use href="#i-launch"/></svg>
+        </a>
+        <a class="tile b" style="--d:0.45s" href="#" tabindex="-1">
+          <span class="tile__title">Planning information</span>
+          <span class="tile__desc">Review specific hardware, software, and tool requirements to install and configure Cloud Pak System.</span>
+          <svg class="icon icon--link"><use href="#i-launch"/></svg>
+        </a>
+        <a class="tile b" style="--d:0.55s" href="#" tabindex="-1">
+          <span class="tile__title">Configuration requirements</span>
+          <span class="tile__desc">Review the hardware, software, and personnel skills required to configure and install Cloud Pak System.</span>
+          <svg class="icon icon--link"><use href="#i-launch"/></svg>
+        </a>
+        <a class="tile b" style="--d:0.65s" href="#" tabindex="-1">
+          <span class="tile__title">Deploy software</span>
+          <span class="tile__desc">Review configuration settings, users and groups, scheduled tasks, and monitoring capabilities.</span>
+          <svg class="icon icon--link"><use href="#i-launch"/></svg>
+        </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var sizer = document.querySelector('.sizer'), app = document.querySelector('.app');
+  function fit() {
+    var s = sizer.clientWidth / 1440;
+    app.style.setProperty('--s', s);
+    sizer.style.height = Math.floor(app.offsetHeight * s) + 'px';   /* round down: never a sliver taller than its frame */
+  }
+  fit(); new ResizeObserver(fit).observe(document.documentElement);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+    fit();
+    // the top builds in once it's mostly in view (60% of it, or 60% of a short window)
+    var top = document.querySelector('.top'), steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+    new IntersectionObserver(function (es, io) {
+      var e = es[0], winH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+      if (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= winH * 0.6) { app.classList.add('play'); io.disconnect(); }
+    }, { threshold: steps }).observe(top);
+    // Help and documentation builds in once it scrolls into view
+    // the card glow only runs while the cards are on screen
+    var work = document.querySelector('.work');
+    new IntersectionObserver(function (es) {
+      work.classList.toggle('paused', !es[0].isIntersecting);
+    }).observe(work);
+    var help = document.querySelector('.help');
+    new IntersectionObserver(function (es, io) {
+      if (es[0].isIntersecting) { help.classList.add('play'); io.disconnect(); }
+    }, { threshold: 0.25 }).observe(help);
+  });
+})();
+</script>
+</body>
+</html>

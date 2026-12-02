@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cloud Pak AIOps hero prototype</title>
+<script>document.documentElement.classList.add("js")</script>
+<style>
+/* Cloud Pak AIOps hero for the homepage card. The panels are cut from the
+   original image (images/projects/watson-aiops/01-desktop-hd.avif) and
+   build in quickly, a little staggered, once the card scrolls into view.
+   Cropped to 2198 x 1443 of the 2400 x 1576 image (same proportions, about
+   half the black margin). Every value is a percentage, so it scales to any
+   width without script. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+.stage { position: relative; width: 100%; aspect-ratio: 2198 / 1443; background: #000; }
+.tile {
+  position: absolute; display: block;
+  background-image: url("../../images/projects/watson-aiops/01-desktop-hd.avif");
+  background-repeat: no-repeat;
+}
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } }
+.js .stage:not(.play) .tile { opacity: 0; }
+.play .tile { animation: enter .8s cubic-bezier(0, 0, .3, 1) var(--d) both; }
+.paused .tile { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .js .stage:not(.play) .tile { opacity: 1; }
+  .play .tile { animation: none; }
+}
+</style>
+</head>
+<body>
+  <div class="stage" role="img" aria-label="Watson AIOps interface with a risk assessment, anomaly detection chart, and chat feed of alerts">
+    <span class="tile" style="--d:0.2s; left:5.3685%; top:6.8607%; width:9.6906%; height:14.8302%; background-size:1126.7606% 736.4486%; background-position:10.0594% 12.188%"></span>
+    <span class="tile" style="--d:0.38s; left:15.3776%; top:6.8607%; width:18.8808%; height:40.9563%; background-size:578.3133% 266.6667%; background-position:22.1662% 16.8528%"></span>
+    <span class="tile" style="--d:0.56s; left:37.7161%; top:17.0478%; width:35.2593%; height:14.7609%; background-size:309.6774% 739.9061%; background-position:57.2923% 22.964%"></span>
+    <span class="tile" style="--d:0.74s; left:37.7616%; top:37.0062%; width:35.2138%; height:46.0152%; background-size:310.0775% 237.3494%; background-position:57.3186% 65.8991%"></span>
+    <span class="tile" style="--d:0.92s; left:15.3776%; top:53.0146%; width:18.8808%; height:19.8198%; background-size:578.3133% 551.049%; background-position:22.1662% 64.4961%"></span>
+    <span class="tile" style="--d:1.1s; left:15.3776%; top:73.3195%; width:18.8808%; height:19.8198%; background-size:578.3133% 551.049%; background-position:22.1662% 87.2093%"></span>
+    <span class="tile" style="--d:1.28s; left:76.3876%; top:6.8607%; width:18.2439%; height:36.8676%; background-size:598.5037% 296.2406%; background-position:89.0945% 15.9004%"></span>
+    <span class="tile" style="--d:1.46s; left:76.4331%; top:44.2134%; width:18.0619%; height:11.1573%; background-size:604.534% 978.882%; background-position:88.9666% 49.8233%"></span>
+    <span class="tile" style="--d:1.64s; left:76.4786%; top:56.0638%; width:18.0164%; height:11.1573%; background-size:606.0606% 978.882%; background-position:88.9721% 61.9081%"></span>
+    <span class="tile" style="--d:1.82s; left:76.4331%; top:67.9834%; width:18.0619%; height:11.1573%; background-size:604.534% 978.882%; background-position:88.9666% 74.0636%"></span>
+    <span class="tile" style="--d:2.0s; left:76.4331%; top:79.8337%; width:18.0619%; height:11.1573%; background-size:604.534% 978.882%; background-position:88.9666% 86.1484%"></span>
+  </div>
+<script>
+(function () {
+  var stage = document.querySelector('.stage');
+  // Play once the card is mostly in view; freeze while it's off screen.
+  var played = false, steps = [];
+  for (var i = 0; i <= 20; i++) steps.push(i / 20);
+  new IntersectionObserver(function (entries) {
+    var e = entries[0];
+    stage.classList.toggle('paused', !e.isIntersecting);
+    var winH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+    if (!played && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= winH * 0.6)) {
+      played = true; stage.classList.add('play');
+    }
+  }, { threshold: steps }).observe(stage);
+})();
+</script>
+</body>
+</html>

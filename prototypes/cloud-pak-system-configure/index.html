@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en" class="cps-config-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Configure nodes | Cloud Pak System prototype</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <script src="../../js/main.js" defer></script>
+</head>
+<body>
+  <!-- IBM Carbon icons, Apache-2.0. See CARBON-LICENSE.txt. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="config-icon-menu" viewBox="0 0 32 32"><path d="M4 6H28V8H4z"/><path d="M4 24H28V26H4z"/><path d="M4 12H28V14H4z"/><path d="M4 18H28V20H4z"/></symbol>
+    <symbol id="config-icon-notification" viewBox="0 0 32 32"><path d="M28.7071,19.293,26,16.5859V13a10.0136,10.0136,0,0,0-9-9.9492V1H15V3.0508A10.0136,10.0136,0,0,0,6,13v3.5859L3.2929,19.293A1,1,0,0,0,3,20v3a1,1,0,0,0,1,1h7v.7768a5.152,5.152,0,0,0,4.5,5.1987A5.0057,5.0057,0,0,0,21,25V24h7a1,1,0,0,0,1-1V20A1,1,0,0,0,28.7071,19.293ZM19,25a3,3,0,0,1-6,0V24h6Zm8-3H5V20.4141L7.707,17.707A1,1,0,0,0,8,17V13a8,8,0,0,1,16,0v4a1,1,0,0,0,.293.707L27,20.4141Z"/></symbol>
+    <symbol id="config-icon-help" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/><circle cx="16" cy="23.5" r="1.5"/><path d="M17,8H15.5A4.49,4.49,0,0,0,11,12.5V13h2v-.5A2.5,2.5,0,0,1,15.5,10H17a2.5,2.5,0,0,1,0,5H15v4.5h2V17a4.5,4.5,0,0,0,0-9Z"/></symbol>
+    <symbol id="config-icon-user" viewBox="0 0 32 32"><path d="M16,8a5,5,0,1,0,5,5A5,5,0,0,0,16,8Zm0,8a3,3,0,1,1,3-3A3.0034,3.0034,0,0,1,16,16Z"/><path d="M16,2A14,14,0,1,0,30,16,14.0158,14.0158,0,0,0,16,2ZM10,26.3765V25a3.0033,3.0033,0,0,1,3-3h6a3.0033,3.0033,0,0,1,3,3v1.3765a11.8989,11.8989,0,0,1-12,0Zm13.9925-1.4507A5.0016,5.0016,0,0,0,19,20H13a5.0016,5.0016,0,0,0-4.9925,4.9258,12,12,0,1,1,15.985,0Z"/></symbol>
+    <symbol id="config-icon-switcher" viewBox="0 0 32 32"><path d="M14 4H18V8H14z"/><path d="M4 4H8V8H4z"/><path d="M24 4H28V8H24z"/><path d="M14 14H18V18H14z"/><path d="M4 14H8V18H4z"/><path d="M24 14H28V18H24z"/><path d="M14 24H18V28H14z"/><path d="M4 24H8V28H4z"/><path d="M24 24H28V28H24z"/></symbol>
+    <symbol id="config-icon-arrow" viewBox="0 0 32 32"><path d="M18 6 16.57 7.393 24.15 15 4 15 4 17 24.15 17 16.57 24.573 18 26 28 16 18 6z"/></symbol>
+    <symbol id="config-icon-check" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8c0,3.9,3.1,7,7,7s7-3.1,7-7C15,4.1,11.9,1,8,1z M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z"/><path d="M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z" data-icon-path="inner-path" opacity="0"/></symbol>
+    <symbol id="config-icon-reset" viewBox="0 0 32 32"><path d="M18,28A12,12,0,1,0,6,16v6.2L2.4,18.6,1,20l6,6,6-6-1.4-1.4L8,22.2V16H8A10,10,0,1,1,18,26Z"/></symbol>
+    <symbol id="config-icon-upcoming" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/></symbol>
+    <symbol id="config-icon-current" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/><path d="M16,10a6,6,0,1,0,6,6A6,6,0,0,0,16,10Z"/></symbol>
+    <symbol id="config-icon-warning" viewBox="0 0 16 16"><path d="M8,1C4.2,1,1,4.2,1,8s3.2,7,7,7s7-3.1,7-7S11.9,1,8,1z M7.5,4h1v5h-1C7.5,9,7.5,4,7.5,4z M8,12.2  c-0.4,0-0.8-0.4-0.8-0.8s0.3-0.8,0.8-0.8c0.4,0,0.8,0.4,0.8,0.8S8.4,12.2,8,12.2z"/></symbol>
+    <symbol id="config-icon-sun" viewBox="0 0 32 32"><path d="M16,12a4,4,0,1,1-4,4,4.0045,4.0045,0,0,1,4-4m0-2a6,6,0,1,0,6,6,6,6,0,0,0-6-6Z" transform="translate(0 0.0049)"/><rect x="6.8536" y="5.3745" width="1.9998" height="4.958" transform="translate(-3.253 7.8584) rotate(-45)"/><rect x="2" y="15.0049" width="5" height="2"/><rect x="5.3745" y="23.1466" width="4.958" height="1.9998" transform="translate(-14.7739 12.6305) rotate(-45)"/><rect x="15" y="25.0049" width="2" height="5"/><rect x="23.1466" y="21.6675" width="1.9998" height="4.958" transform="translate(-10.0018 24.1514) rotate(-45)"/><rect x="25" y="15.0049" width="5" height="2"/><rect x="21.6675" y="6.8536" width="4.958" height="1.9998" transform="translate(1.5191 19.3793) rotate(-45)"/><rect x="15" y="2.0049" width="2" height="5"/></symbol>
+    <symbol id="config-icon-moon" viewBox="0 0 32 32"><path d="M13.5025,5.4136A15.0755,15.0755,0,0,0,25.096,23.6082a11.1134,11.1134,0,0,1-7.9749,3.3893c-.1385,0-.2782.0051-.4178,0A11.0944,11.0944,0,0,1,13.5025,5.4136M14.98,3a1.0024,1.0024,0,0,0-.1746.0156A13.0959,13.0959,0,0,0,16.63,28.9973c.1641.006.3282,0,.4909,0a13.0724,13.0724,0,0,0,10.702-5.5556,1.0094,1.0094,0,0,0-.7833-1.5644A13.08,13.08,0,0,1,15.8892,4.38,1.0149,1.0149,0,0,0,14.98,3Z"/></symbol>
+  </svg>
+  <div class="cps-config__viewport">
+    <div class="cps-config__stage">
+      <header class="cps-config__masthead">
+        <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-menu"></use></svg>
+        <span>IBM <strong>Cloud Pak System</strong></span>
+        <div class="cps-config__tools" aria-hidden="true">
+          <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-notification"></use></svg>
+          <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-help"></use></svg>
+          <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-user"></use></svg>
+          <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-switcher"></use></svg>
+        </div>
+      </header>
+
+      <main class="cps-config">
+        <div class="cps-config__intro cps-config-enter">
+          <div>
+            <p class="cps-config__breadcrumbs">
+              <span>Getting started</span><span aria-hidden="true">/</span><span>Provision environments</span><span aria-hidden="true">/</span>
+            </p>
+            <h1>Deploy application</h1>
+          </div>
+          <div class="cps-config__theme" role="radiogroup" aria-label="Color theme">
+            <label title="Light theme">
+              <input type="radio" name="config-theme" value="light" aria-label="Light theme" autocomplete="off" checked>
+              <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-sun"></use></svg>
+            </label>
+            <label title="Dark theme">
+              <input type="radio" name="config-theme" value="dark" aria-label="Dark theme" autocomplete="off">
+              <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-moon"></use></svg>
+            </label>
+          </div>
+        </div>
+
+        <div class="cps-config__wizard cps-config-enter">
+          <ol class="cps-config__steps" aria-label="Deployment progress">
+            <li class="cps-config__step cps-config__step--done"><svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-check"></use></svg><span class="cps-config__step-label">Configure deployment</span></li>
+            <li class="cps-config__step cps-config__step--done"><svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-check"></use></svg><span class="cps-config__step-label">Accelerator options</span></li>
+            <li class="cps-config__step" aria-current="step"><svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-current"></use></svg><span class="cps-config__step-label">Configure nodes</span></li>
+            <li class="cps-config__step"><svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-upcoming"></use></svg><span class="cps-config__step-label">OpenShift options (optional)</span></li>
+            <li class="cps-config__step"><svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-upcoming"></use></svg><span class="cps-config__step-label">Review and deploy</span></li>
+          </ol>
+          <div class="cps-config__heading">
+            <h2>Configure nodes</h2>
+            <label class="cps-config__advanced">
+              <span>Advanced</span>
+              <span class="cps-config__switch">
+                <input type="checkbox" role="switch" data-config-advanced checked>
+                <span data-config-advanced-label>On</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="cps-config__grid">
+          <section class="cps-config__card cps-config-enter" aria-labelledby="hardware-allocation">
+            <header class="cps-config__card-header">
+              <h3 id="hardware-allocation">Hardware allocation</h3>
+              <span class="cps-config__tag">Cloud group: Shared</span>
+            </header>
+            <div class="cps-config__card-body">
+              <p>The graphs represent the hardware allocation of the cloud group based on the chosen cluster configuration.</p>
+              <ul class="cps-config__meters">
+                <li class="cps-config__meter" style="--allocation:52%">
+                  <span>50% (1000/2000) Nodes</span>
+                  <div class="cps-config__track" aria-hidden="true"></div>
+                </li>
+                <li class="cps-config__meter" style="--allocation:90%">
+                  <span>80% (5/1,025 GB) Memory</span>
+                  <div class="cps-config__track" aria-hidden="true"></div>
+                </li>
+                <li class="cps-config__meter cps-config__meter--error">
+                  <span>150% (384/256) vCPUs <svg class="cps-config__icon cps-config__alert" aria-hidden="true"><use href="#config-icon-warning"></use></svg></span>
+                  <span class="cps-config__warning">vCPUs over capacity</span>
+                  <div class="cps-config__track" aria-hidden="true"></div>
+                </li>
+                <li class="cps-config__meter cps-config__meter--error">
+                  <span>200% (2,050/1,025 GB) Storage <svg class="cps-config__icon cps-config__alert" aria-hidden="true"><use href="#config-icon-warning"></use></svg></span>
+                  <span class="cps-config__warning">Storage over capacity</span>
+                  <div class="cps-config__track" aria-hidden="true"></div>
+                </li>
+              </ul>
+              <p class="cps-config__warning">Cluster configuration exceeds the capacity of Cloud group.</p>
+            </div>
+          </section>
+
+          <section class="cps-config__card cps-config-enter" aria-labelledby="worker-heading">
+            <header class="cps-config__card-header">
+              <h3 id="worker-heading">Worker nodes</h3>
+              <button class="cps-config__reset" type="button" aria-label="Reset worker nodes">Reset <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-reset"></use></svg></button>
+            </header>
+            <div class="cps-config__card-body cps-config__fields">
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="worker-count" id="worker-count-label">Number of worker nodes (default is 4)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="worker-count" type="range" min="0" max="32" value="4">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="4" aria-labelledby="worker-count-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:25%">
+                <label for="worker-cpus" id="worker-cpus-label">vCPUs allocated to each worker node (default is 8)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="worker-cpus" type="range" min="0" max="32" value="8">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="8" aria-labelledby="worker-cpus-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="worker-memory" id="worker-memory-label">Memory allocated to each worker node (default is 16 GB)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="worker-memory" type="range" min="0" max="128" value="16">
+                  <span aria-hidden="true">128</span>
+                  <input type="number" min="0" max="128" value="16" aria-labelledby="worker-memory-label">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="cps-config__card cps-config-enter" aria-labelledby="primary-helper-heading" data-config-extra>
+            <header class="cps-config__card-header">
+              <h3 id="primary-helper-heading">Primary helper node</h3>
+              <button class="cps-config__reset" type="button" aria-label="Reset primary helper node">Reset <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-reset"></use></svg></button>
+            </header>
+            <div class="cps-config__card-body cps-config__fields">
+              <p>There is only one primary helper node.</p>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="primary-helper-cpus" id="primary-helper-cpus-label">vCPUs allocated to this node (default is 4)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="primary-helper-cpus" type="range" min="0" max="32" value="4">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="4" aria-labelledby="primary-helper-cpus-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="primary-helper-memory" id="primary-helper-memory-label">Memory allocated to this node (default is 16 GB)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="primary-helper-memory" type="range" min="0" max="128" value="16">
+                  <span aria-hidden="true">128</span>
+                  <input type="number" min="0" max="128" value="16" aria-labelledby="primary-helper-memory-label">
+                </div>
+              </div>
+              <div class="cps-config__disks">
+                <label>Export disk size (GB)
+                  <small>Minimum size: 110GB Maximum size: 1.8TB</small>
+                  <input type="number" min="110" max="1800" value="200">
+                </label>
+                <label>CS disk size (GB)
+                  <small>Minimum size: 110GB Maximum size: 1.8TB</small>
+                  <input type="number" min="110" max="1800" value="200">
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="cps-config__card cps-config-enter" aria-labelledby="secondary-helper-heading" data-config-extra>
+            <header class="cps-config__card-header">
+              <h3 id="secondary-helper-heading">Secondary helper node</h3>
+              <button class="cps-config__reset" type="button" aria-label="Reset secondary helper node">Reset <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-reset"></use></svg></button>
+            </header>
+            <div class="cps-config__card-body cps-config__fields">
+              <p>There is only one secondary helper node.</p>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="secondary-helper-cpus" id="secondary-helper-cpus-label">vCPUs allocated to this node (default is 4)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="secondary-helper-cpus" type="range" min="0" max="32" value="4">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="4" aria-labelledby="secondary-helper-cpus-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="secondary-helper-memory" id="secondary-helper-memory-label">Memory allocated to this node (default is 16 GB)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="secondary-helper-memory" type="range" min="0" max="128" value="16">
+                  <span aria-hidden="true">128</span>
+                  <input type="number" min="0" max="128" value="16" aria-labelledby="secondary-helper-memory-label">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="cps-config__card cps-config-enter" aria-labelledby="master-heading" data-config-extra>
+            <header class="cps-config__card-header">
+              <h3 id="master-heading">Master nodes</h3>
+              <button class="cps-config__reset" type="button" aria-label="Reset master nodes">Reset <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-reset"></use></svg></button>
+            </header>
+            <div class="cps-config__card-body cps-config__fields">
+              <div class="cps-config__field" style="--range-fill:9.375%">
+                <label for="master-count" id="master-count-label">Number of master nodes (default is 3)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="master-count" type="range" min="0" max="32" value="3">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="3" aria-labelledby="master-count-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:25%">
+                <label for="master-cpus" id="master-cpus-label">vCPUs allocated to each master node (default is 8)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="master-cpus" type="range" min="0" max="32" value="8">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="8" aria-labelledby="master-cpus-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="master-memory" id="master-memory-label">Memory allocated to each master node (default is 16 GB)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="master-memory" type="range" min="0" max="128" value="16">
+                  <span aria-hidden="true">128</span>
+                  <input type="number" min="0" max="128" value="16" aria-labelledby="master-memory-label">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="cps-config__card cps-config-enter" aria-labelledby="bootstrap-heading" data-config-extra>
+            <header class="cps-config__card-header">
+              <h3 id="bootstrap-heading">Bootstrap node</h3>
+              <button class="cps-config__reset" type="button" aria-label="Reset bootstrap node">Reset <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-reset"></use></svg></button>
+            </header>
+            <div class="cps-config__card-body cps-config__fields">
+              <p>There is only one bootstrap node. It is utilized solely for deployment and will be removed.</p>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="bootstrap-cpus" id="bootstrap-cpus-label">vCPUs allocated to this node (default is 4)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="bootstrap-cpus" type="range" min="0" max="32" value="4">
+                  <span aria-hidden="true">32</span>
+                  <input type="number" min="0" max="32" value="4" aria-labelledby="bootstrap-cpus-label">
+                </div>
+              </div>
+              <div class="cps-config__field" style="--range-fill:12.5%">
+                <label for="bootstrap-memory" id="bootstrap-memory-label">Memory allocated to this node (default is 16 GB)</label>
+                <div class="cps-config__range-row">
+                  <span aria-hidden="true">0</span>
+                  <input id="bootstrap-memory" type="range" min="0" max="128" value="16">
+                  <span aria-hidden="true">128</span>
+                  <input type="number" min="0" max="128" value="16" aria-labelledby="bootstrap-memory-label">
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="cps-config__actions">
+        <button type="button" disabled>Back</button>
+        <button class="cps-config__next" type="button" disabled>OpenShift options<svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-arrow"></use></svg></button>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

@@ -279,6 +279,7 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
 .play .reveal  { --k: reveal; --t: 3.2s; --e: cubic-bezier(.45, 0, .25, 1); }
 .play .grow    { --k: growUp; --t: .9s; transform-box: fill-box; transform-origin: 50% 100%; }
 .play .pop     { --k: pop; --t: .45s; --e: var(--ease-pop); transform-box: fill-box; transform-origin: center; }
+.play .periods { --k: fade; --t: 1.2s; --e: ease-in-out; }
 .play .count   { animation: countUp 1.1s var(--ease-std) var(--d, 0s) both; }
 .glow { opacity: 0; }   /* the AI parts glow once, then the glow is gone */
 .play .glow    { animation: glowOnce 2.4s var(--ease-std) var(--d, 0s) both; }
@@ -572,10 +573,12 @@ body { background: #eee; color: #000; font: 16px/1.4 "Helvetica Neue", Helvetica
           <linearGradient id="period-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78a9ff" stop-opacity="0"/><stop offset="1" stop-color="#78a9ff" stop-opacity=".16"/></linearGradient>
           <linearGradient id="period-glow" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#78a9ff" stop-opacity="0"/><stop offset="1" stop-color="#78a9ff" stop-opacity=".3"/></linearGradient>
           </defs>
-          <rect class="period" x="225" y="407" width="277" height="277"/>
-          <rect class="period-glow" x="225" y="407" width="277" height="277"/>
-          <rect class="period" x="776" y="407" width="405" height="277"/>
-          <rect class="period-glow" x="776" y="407" width="405" height="277"/>
+          <g class="a periods" style="--d:2.6s">  <!-- enabled periods arrive after the chart is drawn -->
+            <rect class="period" x="225" y="407" width="277" height="277"/>
+            <rect class="period-glow" x="225" y="407" width="277" height="277"/>
+            <rect class="period" x="776" y="407" width="405" height="277"/>
+            <rect class="period-glow" x="776" y="407" width="405" height="277"/>
+          </g>
           <circle class="dot a pop" style="--d:1.5s" cx="296.1" cy="653.8" r="7"/>
           <circle class="dot a pop" style="--d:1.59s" cx="433.6" cy="622.1" r="7"/>
           <circle class="dot a pop" style="--d:1.68s" cx="568.6" cy="497.1" r="7"/>

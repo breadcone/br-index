@@ -67,8 +67,8 @@
 
       <div class="cs-media">
         <div class="cs-panel">
-          <img src="../images/projects/cloud-pak-system/01-hero.avif" width="2400" height="1552" alt="Cloud Pak System login screen with a blue abstract graphic beside the sign-in form">
-          <img src="../images/projects/cloud-pak-system/02-desktop-hd.avif" width="2400" height="1576" alt="Cloud Pak System dashboard showing cluster utilization, hardware allocation, and the system rack">
+          <iframe class="cs-embed cs-embed--cpslogin" src="../prototypes/cloud-pak-system-login/index.html" title="Cloud Pak System login screen with a blue abstract graphic beside the sign-in form, animated: the user ID is typed in"></iframe>
+          <iframe class="cps-hero cps-hero--case-study" src="../prototypes/cloud-pak-system/index.html" title="Cloud Pak System dashboard prototype"></iframe>
         </div>
       </div>
     </section>
@@ -113,24 +113,8 @@
           <div class="cs-label-row">
             <p class="cs-caption"><span class="pill pill--to-be">To-be</span><span class="cs-caption__lead">Design system–compliant with clarity and tone.</span><br> Explorations that reintroduce the human element in a system built for machines.</p>
           </div>
-          <div class="cs-panel cs-panel--pair">
-            <div class="cs-panel__stack">
-              <img src="../images/projects/cloud-pak-system/04a-to-be-login.avif" width="1172" height="612" loading="lazy" alt="Redesigned Cloud Pak System login screen with a blue abstract graphic">
-              <div class="cs-tiles">
-                <img src="../images/projects/cloud-pak-system/04b-tile-1-cubes.avif" width="270" height="270" loading="lazy" alt="Illustration: stacked blue cubes">
-                <img src="../images/projects/cloud-pak-system/04b-tile-2-sphere.avif" width="270" height="270" loading="lazy" alt="Illustration: blue sphere">
-                <img src="../images/projects/cloud-pak-system/04b-tile-3-pyramid.avif" width="270" height="270" loading="lazy" alt="Illustration: blue pyramid">
-                <img src="../images/projects/cloud-pak-system/04b-tile-4-cube.avif" width="270" height="270" loading="lazy" alt="Illustration: blue cube">
-                <div class="cs-tiles__big">
-                  <img src="../images/projects/cloud-pak-system/04b-tile-5-rack.avif" width="570" height="752" loading="lazy" alt="Illustration: server rack">
-                </div>
-                <img src="../images/projects/cloud-pak-system/04b-tile-6-laptop.avif" width="272" height="360" loading="lazy" alt="Illustration: person on a laptop with an alert">
-                <img src="../images/projects/cloud-pak-system/04b-tile-7-block.avif" width="272" height="360" loading="lazy" alt="Illustration: person placing a block">
-                <img src="../images/projects/cloud-pak-system/04b-tile-8-connect.avif" width="272" height="360" loading="lazy" alt="Illustration: person connecting two blocks">
-                <img src="../images/projects/cloud-pak-system/04b-tile-9-chart.avif" width="272" height="360" loading="lazy" alt="Illustration: person reviewing a chart">
-              </div>
-            </div>
-            <img src="../images/projects/cloud-pak-system/04c-to-be-dashboard.avif" width="1172" height="1716" loading="lazy" alt="Redesigned start page built with the Carbon Design System">
+          <div class="cs-panel">
+            <iframe class="cs-embed cs-embed--cpshome" src="../prototypes/cloud-pak-system-home/index.html" loading="lazy" title="Redesigned Cloud Pak System start page in dark theme, built with the Carbon Design System"></iframe>
           </div>
         </div>
       </div>
@@ -174,37 +158,39 @@
 
         <!-- To-be half: white, set off from the As-is half by an edge-to-edge line -->
         <div class="cs-media__part">
-          <div class="cs-label-row">
+          <div class="cs-label-row cs-label-row--cps-theme">
             <p class="cs-caption"><span class="pill pill--to-be">To-be</span><span class="cs-caption__lead">Clarity through progressive disclosure.</span><br> A guided deployment experience organizes configuration into meaningful steps, with contextual controls and real-time resource feedback.</p>
+            <!-- IBM Carbon sun and moon icons. See the Configure nodes prototype license. -->
+            <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+              <symbol id="config-icon-sun" viewBox="0 0 32 32"><path d="M16,12a4,4,0,1,1-4,4,4.0045,4.0045,0,0,1,4-4m0-2a6,6,0,1,0,6,6,6,6,0,0,0-6-6Z" transform="translate(0 0.0049)"/><rect x="6.8536" y="5.3745" width="1.9998" height="4.958" transform="translate(-3.253 7.8584) rotate(-45)"/><rect x="2" y="15.0049" width="5" height="2"/><rect x="5.3745" y="23.1466" width="4.958" height="1.9998" transform="translate(-14.7739 12.6305) rotate(-45)"/><rect x="15" y="25.0049" width="2" height="5"/><rect x="23.1466" y="21.6675" width="1.9998" height="4.958" transform="translate(-10.0018 24.1514) rotate(-45)"/><rect x="25" y="15.0049" width="5" height="2"/><rect x="21.6675" y="6.8536" width="4.958" height="1.9998" transform="translate(1.5191 19.3793) rotate(-45)"/><rect x="15" y="2.0049" width="2" height="5"/></symbol>
+              <symbol id="config-icon-moon" viewBox="0 0 32 32"><path d="M13.5025,5.4136A15.0755,15.0755,0,0,0,25.096,23.6082a11.1134,11.1134,0,0,1-7.9749,3.3893c-.1385,0-.2782.0051-.4178,0A11.0944,11.0944,0,0,1,13.5025,5.4136M14.98,3a1.0024,1.0024,0,0,0-.1746.0156A13.0959,13.0959,0,0,0,16.63,28.9973c.1641.006.3282,0,.4909,0a13.0724,13.0724,0,0,0,10.702-5.5556,1.0094,1.0094,0,0,0-.7833-1.5644A13.08,13.08,0,0,1,15.8892,4.38,1.0149,1.0149,0,0,0,14.98,3Z"/></symbol>
+            </svg>
+            <div class="cps-config__theme" role="radiogroup" aria-label="Color theme">
+              <label title="Light theme">
+                <input type="radio" name="config-theme" value="light" aria-label="Light theme" autocomplete="off" checked>
+                <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-sun"></use></svg>
+              </label>
+              <label title="Dark theme">
+                <input type="radio" name="config-theme" value="dark" aria-label="Dark theme" autocomplete="off">
+                <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-moon"></use></svg>
+              </label>
+            </div>
           </div>
           <div class="cs-panel">
-            <!-- Browser mockup: the screen scrolls itself; hover, touch, or focus it to scroll by hand.
-                 The two sticky strips reuse the same image, cropped to its top bar and its bottom
-                 action bar (192px and 382px of a 5248px-wide original), so they stay put while
-                 the middle scrolls. Image made from the 4x Sketch export (4x-test.png) with the
-                 side and bottom gray padding doubled and the action bar redrawn white
-                 with its gray top line. -->
-            <div class="cs-browser" data-autoscroll>
-              <div class="cs-browser__bar" aria-hidden="true">
-                <span class="cs-browser__dots"><i></i><i></i><i></i></span>
+            <iframe class="cs-embed cs-embed--cps-configure" src="../prototypes/cloud-pak-system-configure/index.html" loading="lazy" title="Cloud Pak System Configure nodes prototype"></iframe>
+            <!-- The review mockup is kept here for when it is ready to show again. -->
+            <template>
+              <div class="cs-browser" data-autoscroll>
+                <div class="cs-browser__bar" aria-hidden="true">
+                  <span class="cs-browser__dots"><i></i><i></i><i></i></span>
+                </div>
+                <div class="cs-browser__viewport" tabindex="0" role="region" aria-label="Ready to deploy screen, scrollable">
+                  <div class="cs-browser__sticky cs-browser__sticky--top" style="background-image: url(../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif); aspect-ratio: 2398 / 87; margin-bottom: -3.6280%;" aria-hidden="true"></div>
+                  <img src="../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif" width="2398" height="2056" loading="lazy" alt="Redesigned deployment flow, review and deploy step">
+                  <div class="cs-browser__sticky cs-browser__sticky--bottom" style="background-image: url(../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif); aspect-ratio: 2398 / 176; margin-top: -7.3394%;" aria-hidden="true"></div>
+                </div>
               </div>
-              <div class="cs-browser__viewport" tabindex="0" role="region" aria-label="Configure nodes screen, scrollable">
-                <div class="cs-browser__sticky cs-browser__sticky--top" style="background-image: url(../images/projects/cloud-pak-system/06-to-be-configure-nodes-sharp.avif); aspect-ratio: 5248 / 192; margin-bottom: -3.6585%;" aria-hidden="true"></div>
-                <img src="../images/projects/cloud-pak-system/06-to-be-configure-nodes-sharp.avif" width="2400" height="3143" loading="lazy" alt="Redesigned deployment flow, configure nodes step">
-                <div class="cs-browser__sticky cs-browser__sticky--bottom" style="background-image: url(../images/projects/cloud-pak-system/06-to-be-configure-nodes-sharp.avif); aspect-ratio: 5248 / 382; margin-top: -7.2790%;" aria-hidden="true"></div>
-              </div>
-            </div>
-            <!-- Second browser mockup: same idea. Strips are 87px and 176px of a 2398px-wide image. -->
-            <div class="cs-browser" data-autoscroll>
-              <div class="cs-browser__bar" aria-hidden="true">
-                <span class="cs-browser__dots"><i></i><i></i><i></i></span>
-              </div>
-              <div class="cs-browser__viewport" tabindex="0" role="region" aria-label="Ready to deploy screen, scrollable">
-                <div class="cs-browser__sticky cs-browser__sticky--top" style="background-image: url(../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif); aspect-ratio: 2398 / 87; margin-bottom: -3.6280%;" aria-hidden="true"></div>
-                <img src="../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif" width="2398" height="2056" loading="lazy" alt="Redesigned deployment flow, review and deploy step">
-                <div class="cs-browser__sticky cs-browser__sticky--bottom" style="background-image: url(../images/projects/cloud-pak-system/07-to-be-ready-to-deploy-sharp.avif); aspect-ratio: 2398 / 176; margin-top: -7.3394%;" aria-hidden="true"></div>
-              </div>
-            </div>
+            </template>
           </div>
         </div>
       </div>
@@ -251,30 +237,22 @@
 
         <!-- To-be half, set off from the Process half by an edge-to-edge line -->
         <div class="cs-media__part">
-          <div class="cs-label-row">
+          <div class="cs-label-row cs-label-row--cps-theme">
             <p class="cs-caption"><span class="pill pill--to-be">To-be</span><span class="cs-caption__lead">From raw data to meaningful awareness.</span><br> A unified monitoring experience brings cluster health, resource utilization, and activity history into a clear, accessible view.</p>
+            <div class="cps-config__theme" role="radiogroup" aria-label="Monitoring color theme">
+              <label title="Light theme">
+                <input type="radio" name="monitor-theme" value="light" aria-label="Light theme" autocomplete="off" checked>
+                <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-sun"></use></svg>
+              </label>
+              <label title="Dark theme">
+                <input type="radio" name="monitor-theme" value="dark" aria-label="Dark theme" autocomplete="off">
+                <svg class="cps-config__icon" aria-hidden="true"><use href="#config-icon-moon"></use></svg>
+              </label>
+            </div>
           </div>
           <div class="cs-panel">
-            <!-- Browser mockups: these screens have no action bar, so only the top bar is pinned
-                 (74px of a 2026px-wide image). Gray padding on the sides and bottom doubled. -->
-            <div class="cs-browser" data-autoscroll>
-              <div class="cs-browser__bar" aria-hidden="true">
-                <span class="cs-browser__dots"><i></i><i></i><i></i></span>
-              </div>
-              <div class="cs-browser__viewport" tabindex="0" role="region" aria-label="Cluster dashboard screen, scrollable">
-                <div class="cs-browser__sticky cs-browser__sticky--top" style="background-image: url(../images/projects/cloud-pak-system/09a-to-be-cluster-dashboard-sharp.avif); aspect-ratio: 2026 / 74; margin-bottom: -3.6525%;" aria-hidden="true"></div>
-                <img src="../images/projects/cloud-pak-system/09a-to-be-cluster-dashboard-sharp.avif" width="2026" height="2002" loading="lazy" alt="Redesigned cluster dashboard with inventory, utilization, and history">
-              </div>
-            </div>
-            <div class="cs-browser" data-autoscroll>
-              <div class="cs-browser__bar" aria-hidden="true">
-                <span class="cs-browser__dots"><i></i><i></i><i></i></span>
-              </div>
-              <div class="cs-browser__viewport" tabindex="0" role="region" aria-label="Cluster nodes screen, scrollable">
-                <div class="cs-browser__sticky cs-browser__sticky--top" style="background-image: url(../images/projects/cloud-pak-system/09b-to-be-cluster-nodes-sharp.avif); aspect-ratio: 2026 / 74; margin-bottom: -3.6525%;" aria-hidden="true"></div>
-                <img src="../images/projects/cloud-pak-system/09b-to-be-cluster-nodes-sharp.avif" width="2026" height="1721" loading="lazy" alt="Redesigned cluster nodes view with topology and a node table">
-              </div>
-            </div>
+            <iframe class="cs-embed cs-embed--cps-monitor" src="../prototypes/cloud-pak-system-monitoring/index.html?screen=dashboard" loading="lazy" title="Cloud Pak System cluster dashboard prototype"></iframe>
+            <iframe class="cs-embed cs-embed--cps-monitor" src="../prototypes/cloud-pak-system-monitoring/index.html?screen=nodes" loading="lazy" title="Cloud Pak System cluster nodes prototype"></iframe>
           </div>
         </div>
       </div>

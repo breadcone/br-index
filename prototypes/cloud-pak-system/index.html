@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" class="cps-preview">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cloud Pak System dashboard prototype</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <script src="../../js/main.js" defer></script>
+</head>
+<body>
+<main class="cps-screen" aria-label="Cloud Pak System dashboard">
+  <section class="cps-panel cps-panel--overview" aria-labelledby="integration">
+    <img class="cps-integration-mark" src="../../images/projects/cloud-pak-system/dashboard-integration-icon.svg" width="32" height="32" alt="">
+    <h1 id="integration">Cloud Pak for Integration</h1>
+    <p>Simplifies integration challenges and allows the enterprise to modernize its processes while positioning itself for future innovation.</p>
+    <span class="cps-tag cps-tag--ready">Ready to deploy</span>
+  </section>
+
+  <section class="cps-panel cps-panel--details" aria-labelledby="cluster-details">
+    <h2 class="cps-panel__head" id="cluster-details">Cluster details</h2>
+    <dl class="cps-details">
+      <div><dt>Cluster ID</dt><dd class="cps-id">d-9d8cb344-9489-47e7-9e8<span class="cps-copy" aria-hidden="true"></span></dd></div>
+      <div><dt>Status</dt><dd><span class="cps-status" aria-hidden="true">✓</span>Running</dd></div>
+      <div><dt>Health</dt><dd><span class="cps-status" aria-hidden="true">✓</span>Healthy</dd></div>
+      <div><dt>Created by</dt><dd>Johnathan Martin</dd></div>
+      <div><dt>Master status</dt><dd>Active</dd></div>
+      <div><dt>Created</dt><dd>4/19/2019<br>03:04:20 PM</dd></div>
+    </dl>
+    <div class="cps-deploy">Deploy<span aria-hidden="true">↗</span></div>
+  </section>
+
+  <section class="cps-panel cps-panel--utilization" aria-labelledby="utilization">
+    <h2 class="cps-panel__head" id="utilization">Cluster utilization</h2>
+    <div class="cps-gauges">
+      <div class="cps-gauge" style="--target:90deg">
+        <p>CPU</p>
+        <div class="cps-gauge__arc">
+          <div class="cps-gauge__readout"><strong><span data-cps-count>50</span>%</strong><small><span data-cps-count>25</span>GB/50GB</small></div>
+        </div>
+      </div>
+      <div class="cps-gauge" style="--target:90deg">
+        <p>Memory</p>
+        <div class="cps-gauge__arc">
+          <div class="cps-gauge__readout"><strong><span data-cps-count>50</span>%</strong><small><span data-cps-count>25</span>Gi/50Gi</small></div>
+        </div>
+      </div>
+      <div class="cps-gauge" style="--target:178.2deg">
+        <p>Storage</p>
+        <div class="cps-gauge__arc">
+          <div class="cps-gauge__readout"><strong><span data-cps-count>99</span>%</strong><small><span data-cps-count>25</span>Ti/50Ti</small></div>
+        </div>
+      </div>
+      <div class="cps-gauge" style="--target:90deg">
+        <p>Network</p>
+        <div class="cps-gauge__arc">
+          <div class="cps-gauge__readout"><strong><span data-cps-count>50</span>%</strong><small><span data-cps-count>5</span>GBps/10GBps</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="cps-panel__foot"><time datetime="2020-01-23T15:33:20">Jan 23, 2020, 3:33:20 PM</time><span aria-hidden="true">⟳</span></div>
+  </section>
+
+  <section class="cps-panel cps-panel--allocation" aria-labelledby="allocation">
+    <h2 class="cps-panel__head" id="allocation">Hardware allocation</h2>
+    <div class="cps-bars">
+      <div class="cps-bar" style="--target:29.5%">
+        <div class="cps-bar__label"><span>Nodes</span><span><span data-cps-count>20</span>% (<span data-cps-count>10</span>/2000)</span></div>
+        <div class="cps-bar__track" aria-hidden="true"></div>
+      </div>
+      <div class="cps-bar" style="--target:58.3%">
+        <div class="cps-bar__label"><span>Nodes</span><span><span data-cps-count>63</span>% (<span data-cps-count>10</span>/2000)</span></div>
+        <div class="cps-bar__track" aria-hidden="true"></div>
+      </div>
+      <div class="cps-bar" style="--target:93.4%">
+        <div class="cps-bar__label"><span>Memory</span><span><span data-cps-count>80</span>% (<span data-cps-count>5</span>/1,025 GB)</span></div>
+        <div class="cps-bar__track" aria-hidden="true"></div>
+      </div>
+      <div class="cps-bar" style="--target:80.5%">
+        <div class="cps-bar__label"><span>vCPUs</span><span><span data-cps-count>70</span>% (<span data-cps-count>68</span>/256)</span></div>
+        <div class="cps-bar__track" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cps-panel cps-panel--helper" aria-labelledby="helper-node">
+    <h2 class="cps-panel__head" id="helper-node">Primary helper node</h2>
+    <div class="cps-helper">
+      <p>vCPUs allocated to this node</p>
+      <div class="cps-helper__range">
+        <span aria-hidden="true">0</span><span class="cps-slider" aria-hidden="true"></span><span aria-hidden="true">32</span><span class="cps-helper__number">8</span>
+      </div>
+      <div class="cps-helper__fields">
+        <div>
+          <div class="cps-stepper"><span>50</span><span class="cps-warning" aria-hidden="true">▲</span><span aria-hidden="true">−</span><span aria-hidden="true">+</span></div>
+          <p>Approaching upper limit</p>
+        </div>
+        <div class="cps-helper__error">
+          <div class="cps-stepper"><span>2400</span><span class="cps-error-mark" aria-hidden="true">●</span><span aria-hidden="true">−</span><span aria-hidden="true">+</span></div>
+          <p>Value must be less than 1800</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cps-panel cps-panel--rack" aria-labelledby="rack-label">
+    <h2 class="cps-panel__head" id="rack-label">Cloud Pak System <span class="cps-tag cps-tag--model">W4600</span></h2>
+    <div class="cps-rack">
+      <img class="cps-rack__model" src="../../images/projects/cloud-pak-system/dashboard-rack.webp" width="733" height="1422" alt="Black Cloud Pak System server rack with blue diagonal accents">
+    </div>
+    <div class="cps-panel__foot"><time datetime="2020-01-26T15:33:20">Jan 26, 2020, 3:33:20 PM</time><span aria-hidden="true">⟳</span></div>
+  </section>
+</main>
+</body>
+</html>

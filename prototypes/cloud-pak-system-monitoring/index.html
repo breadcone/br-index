@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" class="cps-monitor-page" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cluster monitoring | Cloud Pak System prototype</title>
+  <link rel="stylesheet" href="../../css/styles.css">
+  <script src="../../js/main.js" defer></script>
+</head>
+<body>
+  <!-- IBM Carbon icons, Apache-2.0. See ../cloud-pak-system-configure/CARBON-LICENSE.txt. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="monitor-icon-menu" viewBox="0 0 32 32"><path d="M4 6H28V8H4z"/><path d="M4 24H28V26H4z"/><path d="M4 12H28V14H4z"/><path d="M4 18H28V20H4z"/></symbol>
+    <symbol id="monitor-icon-terminal" viewBox="0 0 32 32"><path d="M26,4H6A2,2,0,0,0,4,6V26a2,2,0,0,0,2,2H26a2,2,0,0,0,2-2V6A2,2,0,0,0,26,4Zm0,2v4H6V6ZM6,26V12H26V26Z" transform="translate(0 .01)"/><path d="M10.76 16.18 13.58 19.01 10.76 21.84 12.17 23.25 16.41 19.01 12.17 14.77 10.76 16.18z"/></symbol>
+    <symbol id="monitor-icon-notification" viewBox="0 0 32 32"><path d="M28.7071,19.293,26,16.5859V13a10.0136,10.0136,0,0,0-9-9.9492V1H15V3.0508A10.0136,10.0136,0,0,0,6,13v3.5859L3.2929,19.293A1,1,0,0,0,3,20v3a1,1,0,0,0,1,1h7v.7768a5.152,5.152,0,0,0,4.5,5.1987A5.0057,5.0057,0,0,0,21,25V24h7a1,1,0,0,0,1-1V20A1,1,0,0,0,28.7071,19.293ZM19,25a3,3,0,0,1-6,0V24h6Zm8-3H5V20.4141L7.707,17.707A1,1,0,0,0,8,17V13a8,8,0,0,1,16,0v4a1,1,0,0,0,.293.707L27,20.4141Z"/></symbol>
+    <symbol id="monitor-icon-help" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/><circle cx="16" cy="23.5" r="1.5"/><path d="M17,8H15.5A4.49,4.49,0,0,0,11,12.5V13h2v-.5A2.5,2.5,0,0,1,15.5,10H17a2.5,2.5,0,0,1,0,5H15v4.5h2V17a4.5,4.5,0,0,0,0-9Z"/></symbol>
+    <symbol id="monitor-icon-user" viewBox="0 0 32 32"><path d="M16,8a5,5,0,1,0,5,5A5,5,0,0,0,16,8Zm0,8a3,3,0,1,1,3-3A3.0034,3.0034,0,0,1,16,16Z"/><path d="M16,2A14,14,0,1,0,30,16,14.0158,14.0158,0,0,0,16,2ZM10,26.3765V25a3.0033,3.0033,0,0,1,3-3h6a3.0033,3.0033,0,0,1,3,3v1.3765a11.8989,11.8989,0,0,1-12,0Zm13.9925-1.4507A5.0016,5.0016,0,0,0,19,20H13a5.0016,5.0016,0,0,0-4.9925,4.9258,12,12,0,1,1,15.985,0Z"/></symbol>
+    <symbol id="monitor-icon-switcher" viewBox="0 0 32 32"><path d="M14 4H18V8H14z"/><path d="M4 4H8V8H4z"/><path d="M24 4H28V8H24z"/><path d="M14 14H18V18H14z"/><path d="M4 14H8V18H4z"/><path d="M24 14H28V18H24z"/><path d="M14 24H18V28H14z"/><path d="M4 24H8V28H4z"/><path d="M24 24H28V28H24z"/></symbol>
+    <symbol id="monitor-icon-search" viewBox="0 0 16 16"><path d="M15,14.3L10.7,10c1.9-2.3,1.6-5.8-0.7-7.7S4.2,0.7,2.3,3S0.7,8.8,3,10.7c2,1.7,5,1.7,7,0l4.3,4.3L15,14.3z M2,6.5	C2,4,4,2,6.5,2S11,4,11,6.5S9,11,6.5,11S2,9,2,6.5z"/></symbol>
+    <symbol id="monitor-icon-chevron-down" viewBox="0 0 16 16"><path d="M8 11 3 6 3.7 5.3 8 9.6 12.3 5.3 13 6z"/></symbol>
+    <symbol id="monitor-icon-check" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8c0,3.9,3.1,7,7,7s7-3.1,7-7C15,4.1,11.9,1,8,1z M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z"/><path d="M7,11L4.3,8.3l0.9-0.8L7,9.3l4-3.9l0.9,0.8L7,11z" data-icon-path="inner-path" opacity="0"/></symbol>
+    <symbol id="monitor-icon-check-outline" viewBox="0 0 32 32"><path d="M14 21.414 9 16.413 10.413 15 14 18.586 21.585 11 23 12.415 14 21.414z"/><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,26A12,12,0,1,1,28,16,12,12,0,0,1,16,28Z"/></symbol>
+    <symbol id="monitor-icon-caret-left" viewBox="0 0 32 32"><path d="M20 24 10 16 20 8z"/></symbol>
+    <symbol id="monitor-icon-caret-right" viewBox="0 0 32 32"><path d="M12 8 22 16 12 24z"/></symbol>
+    <symbol id="monitor-icon-overflow" viewBox="0 0 32 32"><circle cx="16" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="16" cy="24" r="2"/></symbol>
+    <symbol id="monitor-icon-sun" viewBox="0 0 32 32"><path d="M16,12a4,4,0,1,1-4,4,4.0045,4.0045,0,0,1,4-4m0-2a6,6,0,1,0,6,6,6,6,0,0,0-6-6Z" transform="translate(0 0.0049)"/><rect x="6.8536" y="5.3745" width="1.9998" height="4.958" transform="translate(-3.253 7.8584) rotate(-45)"/><rect x="2" y="15.0049" width="5" height="2"/><rect x="5.3745" y="23.1466" width="4.958" height="1.9998" transform="translate(-14.7739 12.6305) rotate(-45)"/><rect x="15" y="25.0049" width="2" height="5"/><rect x="23.1466" y="21.6675" width="1.9998" height="4.958" transform="translate(-10.0018 24.1514) rotate(-45)"/><rect x="25" y="15.0049" width="5" height="2"/><rect x="21.6675" y="6.8536" width="4.958" height="1.9998" transform="translate(1.5191 19.3793) rotate(-45)"/><rect x="15" y="2.0049" width="2" height="5"/></symbol>
+    <symbol id="monitor-icon-moon" viewBox="0 0 32 32"><path d="M13.5025,5.4136A15.0755,15.0755,0,0,0,25.096,23.6082a11.1134,11.1134,0,0,1-7.9749,3.3893c-.1385,0-.2782.0051-.4178,0A11.0944,11.0944,0,0,1,13.5025,5.4136M14.98,3a1.0024,1.0024,0,0,0-.1746.0156A13.0959,13.0959,0,0,0,16.63,28.9973c.1641.006.3282,0,.4909,0a13.0724,13.0724,0,0,0,10.702-5.5556,1.0094,1.0094,0,0,0-.7833-1.5644A13.08,13.08,0,0,1,15.8892,4.38,1.0149,1.0149,0,0,0,14.98,3Z"/></symbol>
+    <symbol id="monitor-icon-logo--openshift" viewBox="0 0 32 32"><path d="M26.4612,15.7968A12.1352,12.1352,0,0,0,25.2821,11.48L29,10.13a11.9879,11.9879,0,0,0-1.0281-1.7382l-1.7431.635a11.9884,11.9884,0,0,0-21.71,7.9129l1.7477-.6412a12.19,12.19,0,0,0,.3309,1.9846L2.8838,19.6384A12.1451,12.1451,0,0,0,4.7565,23.7l1.9663-.7163.0026.0039a11.8856,11.8856,0,0,0,4.67,3.8909A12.013,12.013,0,0,0,27.34,21.0743a11.8725,11.8725,0,0,0,1.08-5.992Zm-2.92,3.4967a7.8,7.8,0,0,1-10.3533,3.7744,7.7207,7.7207,0,0,1-2.2714-1.6128l-1.9846.7235a7.84,7.84,0,0,1-2.0742-3.9895l.0009-.0008,3.7242-1.3566a7.8175,7.8175,0,0,1-.1232-2.0653l-1.7517.6362A7.7729,7.7729,0,0,1,19.7645,8.94h.0067a7.7442,7.7442,0,0,1,2.2646,1.615L23.78,9.921a7.8014,7.8014,0,0,1,1.229,1.6558l-3.71,1.3595a7.8245,7.8245,0,0,1,.9766,4.3882l1.9685-.7151A7.6714,7.6714,0,0,1,23.5411,19.2935Z" /></symbol>
+    <symbol id="monitor-icon-application" viewBox="0 0 32 32"><path d="M16,18H6a2,2,0,0,1-2-2V6A2,2,0,0,1,6,4H16a2,2,0,0,1,2,2V16A2,2,0,0,1,16,18ZM6,6V16H16V6Z" transform="translate(0 0)" /><path d="M26,12v4H22V12h4m0-2H22a2,2,0,0,0-2,2v4a2,2,0,0,0,2,2h4a2,2,0,0,0,2-2V12a2,2,0,0,0-2-2Z" transform="translate(0 0)" /><path d="M26,22v4H22V22h4m0-2H22a2,2,0,0,0-2,2v4a2,2,0,0,0,2,2h4a2,2,0,0,0,2-2V22a2,2,0,0,0-2-2Z" transform="translate(0 0)" /><path d="M16,22v4H12V22h4m0-2H12a2,2,0,0,0-2,2v4a2,2,0,0,0,2,2h4a2,2,0,0,0,2-2V22a2,2,0,0,0-2-2Z" transform="translate(0 0)" /></symbol>
+    <symbol id="monitor-icon-copy" viewBox="0 0 32 32"><path d="M28,10V28H10V10H28m0-2H10a2,2,0,0,0-2,2V28a2,2,0,0,0,2,2H28a2,2,0,0,0,2-2V10a2,2,0,0,0-2-2Z" transform="translate(0)" /><path d="M4,18H2V4A2,2,0,0,1,4,2H18V4H4Z" transform="translate(0)" /></symbol>
+    <symbol id="monitor-icon-view" viewBox="0 0 16 16"><path d="M15.5,7.8C14.3,4.7,11.3,2.6,8,2.5C4.7,2.6,1.7,4.7,0.5,7.8c0,0.1,0,0.2,0,0.3c1.2,3.1,4.1,5.2,7.5,5.3  c3.3-0.1,6.3-2.2,7.5-5.3C15.5,8.1,15.5,7.9,15.5,7.8z M8,12.5c-2.7,0-5.4-2-6.5-4.5c1-2.5,3.8-4.5,6.5-4.5s5.4,2,6.5,4.5  C13.4,10.5,10.6,12.5,8,12.5z" /><path d="M8,5C6.3,5,5,6.3,5,8s1.3,3,3,3s3-1.3,3-3S9.7,5,8,5z M8,10c-1.1,0-2-0.9-2-2s0.9-2,2-2s2,0.9,2,2S9.1,10,8,10z" /></symbol>
+    <symbol id="monitor-icon-settings" viewBox="0 0 16 16"><path d="M13.5,8.4c0-0.1,0-0.3,0-0.4c0-0.1,0-0.3,0-0.4l1-0.8c0.4-0.3,0.4-0.9,0.2-1.3l-1.2-2C13.3,3.2,13,3,12.6,3  c-0.1,0-0.2,0-0.3,0.1l-1.2,0.4c-0.2-0.1-0.4-0.3-0.7-0.4l-0.3-1.3C10.1,1.3,9.7,1,9.2,1H6.8c-0.5,0-0.9,0.3-1,0.8L5.6,3.1  C5.3,3.2,5.1,3.3,4.9,3.4L3.7,3C3.6,3,3.5,3,3.4,3C3,3,2.7,3.2,2.5,3.5l-1.2,2C1.1,5.9,1.2,6.4,1.6,6.8l0.9,0.9c0,0.1,0,0.3,0,0.4  c0,0.1,0,0.3,0,0.4L1.6,9.2c-0.4,0.3-0.5,0.9-0.2,1.3l1.2,2C2.7,12.8,3,13,3.4,13c0.1,0,0.2,0,0.3-0.1l1.2-0.4  c0.2,0.1,0.4,0.3,0.7,0.4l0.3,1.3c0.1,0.5,0.5,0.8,1,0.8h2.4c0.5,0,0.9-0.3,1-0.8l0.3-1.3c0.2-0.1,0.4-0.2,0.7-0.4l1.2,0.4  c0.1,0,0.2,0.1,0.3,0.1c0.4,0,0.7-0.2,0.9-0.5l1.1-2c0.2-0.4,0.2-0.9-0.2-1.3L13.5,8.4z M12.6,12l-1.7-0.6c-0.4,0.3-0.9,0.6-1.4,0.8  L9.2,14H6.8l-0.4-1.8c-0.5-0.2-0.9-0.5-1.4-0.8L3.4,12l-1.2-2l1.4-1.2c-0.1-0.5-0.1-1.1,0-1.6L2.2,6l1.2-2l1.7,0.6  C5.5,4.2,6,4,6.5,3.8L6.8,2h2.4l0.4,1.8c0.5,0.2,0.9,0.5,1.4,0.8L12.6,4l1.2,2l-1.4,1.2c0.1,0.5,0.1,1.1,0,1.6l1.4,1.2L12.6,12z" /><path d="M8,11c-1.7,0-3-1.3-3-3s1.3-3,3-3s3,1.3,3,3C11,9.6,9.7,11,8,11C8,11,8,11,8,11z M8,6C6.9,6,6,6.8,6,7.9C6,7.9,6,8,6,8  c0,1.1,0.8,2,1.9,2c0,0,0.1,0,0.1,0c1.1,0,2-0.8,2-1.9c0,0,0-0.1,0-0.1C10,6.9,9.2,6,8,6C8.1,6,8,6,8,6z" /></symbol>
+    <symbol id="monitor-icon-add" viewBox="0 0 32 32"><polygon points="17,15 17,8 15,8 15,15 8,15 8,17 15,17 15,24 17,24 17,17 24,17 24,15 " /></symbol>
+    <symbol id="monitor-icon-arrow--up" viewBox="0 0 16 16"><polygon points="3.7,6.7 7.5,2.9 7.5,15 8.5,15 8.5,2.9 12.3,6.7 13,6 8,1 3,6 " /></symbol>
+    <symbol id="monitor-icon-warning" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M8,14c-3.3,0-6-2.7-6-6s2.7-6,6-6s6,2.7,6,6S11.3,14,8,14z" /><rect x="7.5" y="4" width="1" height="5" /><path d="M8,10.2c-0.4,0-0.8,0.3-0.8,0.8s0.3,0.8,0.8,0.8c0.4,0,0.8-0.3,0.8-0.8S8.4,10.2,8,10.2z" /></symbol>
+    <symbol id="monitor-icon-stop--filled" viewBox="0 0 16 16"><path d="M8,1C4.1,1,1,4.1,1,8s3.1,7,7,7s7-3.1,7-7S11.9,1,8,1z M11,10c0,0.6-0.4,1-1,1H6c-0.6,0-1-0.4-1-1V6c0-0.6,0.4-1,1-1h4  c0.6,0,1,0.4,1,1V10z" /></symbol>
+  </svg>
+  <div class="cps-monitor__review">
+    <div class="cps-config__theme" role="radiogroup" aria-label="Color theme">
+      <label title="Light theme">
+        <input type="radio" name="monitor-theme" value="light" aria-label="Light theme" autocomplete="off" checked>
+        <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-sun"></use></svg>
+      </label>
+      <label title="Dark theme">
+        <input type="radio" name="monitor-theme" value="dark" aria-label="Dark theme" autocomplete="off">
+        <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-moon"></use></svg>
+      </label>
+    </div>
+  </div>
+
+  <div class="cps-monitor__frame" data-autoscroll>
+    <div class="cs-browser__viewport cps-monitor__scroll" tabindex="0" role="region" aria-label="Cloud Pak System monitoring, scrollable">
+      <div class="cps-monitor__header">
+        <header class="cps-config__masthead cps-monitor__masthead">
+          <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-menu"></use></svg>
+          <span>IBM <strong>Cloud Pak System</strong></span>
+          <div class="cps-config__tools" aria-hidden="true">
+            <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-terminal"></use></svg>
+            <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-notification"></use></svg>
+            <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-help"></use></svg>
+            <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-user"></use></svg>
+            <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-switcher"></use></svg>
+          </div>
+        </header>
+      </div>
+      <div class="cps-monitor__sizer">
+        <main class="cps-monitor__stage">
+          <div class="cps-monitor__intro cps-monitor-enter">
+            <p class="cps-monitor__crumbs"><span>Getting started</span> / <span>Clusters</span> /</p>
+            <div class="cps-monitor__title">
+              <svg class="cps-config__icon cps-monitor__openshift" aria-hidden="true"><use href="#monitor-icon-logo--openshift"></use></svg>
+              <h1>rhocp2</h1>
+              <span class="cps-monitor__tag">Marked</span>
+              <button class="cps-monitor__actions" type="button" disabled>Actions <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg></button>
+            </div>
+          </div>
+          <div class="cps-monitor__layout">
+            <aside class="cps-monitor__aside cps-monitor-enter" aria-label="Cluster overview">
+              <section class="cps-monitor__card cps-monitor__consoles" aria-labelledby="consoles">
+                <div class="cps-monitor__card-body">
+                  <svg class="cps-config__icon cps-monitor__console-icon" aria-hidden="true"><use href="#monitor-icon-application"></use></svg>
+                  <h2 id="consoles">Launch consoles</h2>
+                  <p>Access all Cloud Pak, OpenShift Container Platform, and helper node consoles here.</p>
+                </div>
+                <button class="cps-monitor__primary" type="button" disabled>Consoles <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg></button>
+              </section>
+
+              <section class="cps-monitor__card" aria-labelledby="details">
+                <h2 class="cps-monitor__card-title" id="details">Cluster details</h2>
+                <dl class="cps-monitor__details cps-monitor__card-body">
+                  <div><dt>Cluster ID</dt><dd class="cps-monitor__id">d-9d8cb344-9489-47e7-9e86- <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-copy"></use></svg></dd></div>
+                  <div><dt>Status</dt><dd class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</dd></div>
+                  <div><dt>Health</dt><dd class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</dd></div>
+                  <div><dt>Created by</dt><dd>Johnathan Martin</dd></div>
+                  <div><dt>Master status</dt><dd>Active</dd></div>
+                  <div><dt>Created</dt><dd>4/19/2019<br>03:04:20 PM</dd></div>
+                </dl>
+              </section>
+
+              <section class="cps-monitor__card" aria-labelledby="password-title">
+                <h2 class="cps-monitor__card-title" id="password-title">Retrieve Kubeadmin password</h2>
+                <div class="cps-monitor__card-body">
+                  <p>Kubeadmin is the default account that is used to access the OpenShift Container Platform.</p>
+                  <div class="cps-monitor__password">
+                    <span>Password</span>
+                    <small>Provide the root password for the primary helper node.</small>
+                    <div aria-label="Password masked" class="cps-monitor__masked"><span aria-hidden="true">•••••••••••••••••••••••</span><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-view"></use></svg></div>
+                  </div>
+                </div>
+                <button class="cps-monitor__secondary" type="button" disabled>Submit</button>
+              </section>
+            </aside>
+
+            <div class="cps-monitor__main cps-monitor-enter">
+              <div class="cps-monitor__tabs" role="group" aria-label="Cluster view">
+                <button type="button" data-monitor-view="dashboard" aria-pressed="true">Dashboard</button>
+                <button type="button" data-monitor-view="nodes" aria-pressed="false">Nodes</button>
+                <button type="button" disabled>Middleware</button>
+              </div>
+
+              <div class="cps-monitor__view" data-monitor-panel="dashboard">
+                <div class="cps-monitor__summary">
+                  <section class="cps-monitor__card" aria-labelledby="inventory">
+                    <h2 class="cps-monitor__card-title" id="inventory">Cluster inventory</h2>
+                    <dl class="cps-monitor__inventory">
+                      <div><dt>Nodes</dt><dd>10</dd></div>
+                      <div><dt>Pods</dt><dd>25</dd></div>
+                      <div><dt>PVC</dt><dd>25</dd></div>
+                    </dl>
+                    <footer class="cps-monitor__card-foot">Jan 23, 2020, 3:33:20 PM</footer>
+                  </section>
+                  <section class="cps-monitor__card" aria-labelledby="utilization">
+                    <h2 class="cps-monitor__card-title" id="utilization">Cluster utilization</h2>
+                    <div class="cps-monitor__gauges">
+                      <div class="cps-monitor__gauge">
+                        <p>CPU</p>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25GB/50GB</small></div></div>
+                      </div>
+                      <div class="cps-monitor__gauge">
+                        <p>Memory</p>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25Gi/50Gi</small></div></div>
+                      </div>
+                      <div class="cps-monitor__gauge">
+                        <p>Storage</p>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>25Ti/50Ti</small></div></div>
+                      </div>
+                      <div class="cps-monitor__gauge">
+                        <p>Network</p>
+                        <div class="cps-monitor__arc"><div><span>50%</span><small>5GBps/10GBps</small></div></div>
+                      </div>
+                    </div>
+                    <footer class="cps-monitor__card-foot">Jan 23, 2020, 3:33:20 PM</footer>
+                  </section>
+                </div>
+
+                <section class="cps-monitor__card" aria-label="Cluster history">
+                  <label class="cps-monitor__search"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-search"></use></svg><input type="search" data-monitor-find aria-label="Find in cluster history" placeholder="Find"></label>
+                  <table class="cps-monitor__table cps-monitor__table--history">
+                    <thead><tr><th scope="col">History</th><th scope="col">Date</th></tr></thead>
+                    <tbody>
+                      <tr><td>Executing script package Must Gather Logs on virtual machine SecondaryHelper.11584990841641</td><td>01/04/2020 11:01:06 PM</td></tr>
+                      <tr><td>Script package Must Gather Logs on virtual machine SecondaryHelper.11584990841641 completed successfully</td><td>10/20/2018 08:10:49 PM</td></tr>
+                      <tr><td>Script package Must Gather Logs on virtual machine PrimaryHelper.11584990841642 completed successfully</td><td>02/06/2019 02:02:15 AM</td></tr>
+                      <tr><td>Virtual machines are started, provisioning middleware</td><td>11/15/2019 10:11:20 AM</td></tr>
+                      <tr><td>Script package Must Gather Logs on virtual machine SecondaryHelper.11584990841641 completed successfully</td><td>07/20/2018 06:07:48 AM</td></tr>
+                      <tr><td>cps-r81-9-46-123-56.rtp.raleigh.ibm.com IN A 9.46.123.56</td><td>02/02/2018 03:02:59 AM</td></tr>
+                      <tr><td>Stopping virtual machine SecondaryHelper.11584990841641</td><td>11/27/2019 10:11:41 AM</td></tr>
+                      <tr><td>Starting virtual machine Master.11584990841644</td><td>06/10/2018 01:06:11 PM</td></tr>
+                      <tr><td>Starting virtual machine SecondaryHelper.11584990841641</td><td>01/16/2020 12:01:23 AM</td></tr>
+                      <tr><td>Virtual machine SecondaryHelper.11584990841641 has been started</td><td>09/06/2018 12:09:11 AM</td></tr>
+                    </tbody>
+                  </table>
+                  <p class="cps-monitor__empty" data-monitor-empty hidden>No matching history.</p>
+                  <div class="cps-monitor__pagination">
+                    <span>Items per page: 10 <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg></span><span>1 – 10 of 500 items</span>
+                    <span>1 <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg> of 40 pages</span><span><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-caret-left"></use></svg></span><span><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-caret-right"></use></svg></span>
+                  </div>
+                </section>
+              </div>
+
+              <div class="cps-monitor__view" data-monitor-panel="nodes" hidden>
+                <section class="cps-monitor__card" aria-labelledby="topology">
+                  <h2 class="cps-monitor__card-title" id="topology">Topology</h2>
+                  <div class="cps-monitor__topology">
+                    <div class="cps-monitor__branch" aria-hidden="true"><span></span></div>
+                    <div class="cps-monitor__branch cps-monitor__branch--workers" aria-hidden="true"><span></span><span></span></div>
+                    <ul>
+                      <li>Primary helper<span class="visually-hidden">, Warning</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-warning"></use></svg></li>
+                      <li>Secondary helper<span class="visually-hidden">, Running</span><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg></li>
+                    </ul>
+                    <ul>
+                      <li>Master 1<span class="visually-hidden">, Running</span><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg></li>
+                      <li>Master 2<span class="visually-hidden">, Stopped</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-stop--filled"></use></svg></li>
+                      <li>Master 3<span class="visually-hidden">, Stopped</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-stop--filled"></use></svg></li>
+                    </ul>
+                    <ul>
+                      <li>Worker 1<span class="visually-hidden">, Running</span><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg></li>
+                      <li>Worker 2<span class="visually-hidden">, Warning</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-warning"></use></svg></li>
+                      <li>Worker 3<span class="visually-hidden">, Warning</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-warning"></use></svg></li>
+                      <li>Worker 4<span class="visually-hidden">, Running</span><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg></li>
+                    </ul>
+                    <ul>
+                      <li>Master 4<span class="visually-hidden">, Running</span><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg></li>
+                      <li>Master 5<span class="visually-hidden">, Stopped</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-stop--filled"></use></svg></li>
+                      <li>Master 6<span class="visually-hidden">, Stopped</span><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-stop--filled"></use></svg></li>
+                    </ul>
+                  </div>
+                </section>
+
+                <section class="cps-monitor__card" aria-label="Cluster nodes">
+                  <div class="cps-monitor__table-tools">
+                    <label class="cps-monitor__search"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-search"></use></svg><input type="search" data-monitor-find aria-label="Find nodes" placeholder="Find"></label>
+                    <span class="cps-monitor__tool"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-settings"></use></svg></span>
+                    <button class="cps-monitor__primary" type="button" disabled>Add workers <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-add"></use></svg></button>
+                  </div>
+                  <table class="cps-monitor__table cps-monitor__table--nodes">
+                    <thead><tr><th scope="col">Node<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-arrow--up"></use></svg></th><th scope="col">Status<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-arrow--up"></use></svg></th><th scope="col">Health<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-arrow--up"></use></svg></th><th scope="col">Address<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-arrow--up"></use></svg></th><th scope="col">Updated on<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-arrow--up"></use></svg></th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Master 1</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.102</td><td><span class="cps-monitor__node-date">09/01/2018 01:09:12 PM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Master 2</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.103</td><td><span class="cps-monitor__node-date">08/23/2018 02:08:40 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Master 3</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-stop--filled"></use></svg>Stopped</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.104</td><td><span class="cps-monitor__node-date">01/03/2018 12:01:06 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Primary helper</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.101</td><td><span class="cps-monitor__node-date">07/12/2019 07:07:49 PM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Secondary helper</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.55</td><td><span class="cps-monitor__node-date">09/25/2018 02:09:26 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Worker 1</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.54</td><td><span class="cps-monitor__node-date">10/22/2018 01:10:19 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Worker 2</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__critical" aria-hidden="true"><use href="#monitor-icon-warning"></use></svg>Critical</span></td>
+                        <td>9.46.123.52</td><td><span class="cps-monitor__node-date">09/30/2019 02:09:04 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Worker 3</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.51</td><td><span class="cps-monitor__node-date">03/23/2018 10:03:57 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                      <tr>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg>Worker 4</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check"></use></svg>Running</span></td>
+                        <td><span class="cps-monitor__status"><svg class="cps-config__icon cps-monitor__ok" aria-hidden="true"><use href="#monitor-icon-check-outline"></use></svg>Healthy</span></td>
+                        <td>9.46.123.50</td><td><span class="cps-monitor__node-date">02/28/2018 07:02:09 AM<svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-overflow"></use></svg></span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p class="cps-monitor__empty" data-monitor-empty hidden>No matching nodes.</p>
+                  <div class="cps-monitor__pagination">
+                    <span>Items per page: 10 <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg></span><span>1 – 10 of 10 items</span>
+                    <span>1 <svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-chevron-down"></use></svg> of 1 pages</span><span><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-caret-left"></use></svg></span><span><svg class="cps-config__icon" aria-hidden="true"><use href="#monitor-icon-caret-right"></use></svg></span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

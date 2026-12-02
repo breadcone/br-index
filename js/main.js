@@ -2070,6 +2070,308 @@ function orbFlash(orb, delay) {
 
 
 /* ---------------------------------------------------------
+   Cloud Pak System prototype
+   The panels enter first. When the rack settles, chart fills and readings
+   advance together. The same HTML stays visible when the animation ends.
+   --------------------------------------------------------- */
+(function () {
+  var screen = document.querySelector(".cps-screen");
+  if (!screen || !("IntersectionObserver" in window)) return;
+  var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (motion.matches) return;
+
+  var counts = Array.from(screen.querySelectorAll("[data-cps-count]")).map(function (label) {
+    return { label: label, total: Number(label.textContent) };
+  });
+
+  function draw(progress) {
+    screen.style.setProperty("--cps-progress", progress);
+    counts.forEach(function (count) {
+      count.label.textContent = Math.round(count.total * progress);
+    });
+  }
+
+  var rack = screen.querySelector(".cps-rack__model");
+  var frame;
+  rack.addEventListener("animationend", function () {
+    var start;
+    function fill(now) {
+      if (start === undefined) start = now;
+      var elapsed = Math.min((now - start) / 1600, 1);
+      draw(elapsed * elapsed * (3 - 2 * elapsed));
+      if (elapsed < 1) frame = requestAnimationFrame(fill);
+    }
+    frame = requestAnimationFrame(fill);
+  }, { once: true });
+
+  var revealAt = 0.45;
+  var observer = new IntersectionObserver(function (entries) {
+    if (entries[0].intersectionRatio < revealAt) return;
+    observer.disconnect();
+    screen.classList.replace("is-waiting", "is-playing");
+  }, { threshold: revealAt });
+  motion.addEventListener("change", function finish() {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    screen.classList.remove("is-waiting", "is-playing");
+    draw(1);
+  }, { once: true });
+  draw(0);
+  screen.classList.add("is-waiting");
+  var artwork = Array.from(screen.querySelectorAll("img"), function (image) {
+    return image.decode();
+  });
+  Promise.allSettled([document.fonts.ready].concat(artwork)).then(function () {
+    if (screen.classList.contains("is-waiting")) observer.observe(screen);
+  });
+})();
+
+
+/* ---------------------------------------------------------
+   Sync the Cloud Pak System prototype themes with the case study controls.
+   Configure nodes also reports its full height to the case study.
+   --------------------------------------------------------- */
+(function () {
+  document.querySelectorAll(".cs-label-row--cps-theme").forEach(function (row) {
+    var theme = row.querySelector(".cps-config__theme");
+    var frames = row.nextElementSibling.querySelectorAll("iframe");
+    frames.forEach(function (frame) {
+      var source = new URL(frame.src);
+      var isFile = source.protocol === "file:";
+      var targetOrigin = isFile ? "*" : source.origin;
+      var fullHeight = frame.classList.contains("cs-embed--cps-configure");
+
+      if (fullHeight) window.addEventListener("message", function (event) {
+        var message = event.data;
+        if (event.source !== frame.contentWindow ||
+            (event.origin !== source.origin && !(isFile && event.origin === "null")) ||
+            !message || message.type !== "cps-configure:height" ||
+            !Number.isSafeInteger(message.height) || message.height <= 0) return;
+        frame.style.height = message.height + "px";
+      });
+
+      function sendTheme() {
+        frame.contentWindow.postMessage({
+          type: "cps-preview:theme",
+          value: theme.querySelector(":checked").value
+        }, targetOrigin);
+      }
+
+      function syncFrame() {
+        if (fullHeight) frame.contentWindow.postMessage("cps-configure:measure", targetOrigin);
+        sendTheme();
+      }
+      theme.addEventListener("change", sendTheme);
+      frame.addEventListener("load", syncFrame);
+      syncFrame();
+    });
+  });
+})();
+
+
+/* ---------------------------------------------------------
+   Cloud Pak System Configure nodes prototype
+   --------------------------------------------------------- */
+(function () {
+  var preview = document.querySelector(".cps-config");
+  if (!preview) return;
+
+  // As in the AI Framework prototypes, fit the entire desktop design to
+  // the viewport instead of changing the arrangement of its contents.
+  var viewport = preview.closest(".cps-config__viewport");
+  var stage = preview.closest(".cps-config__stage");
+
+  function fit() {
+    var scale = viewport.getBoundingClientRect().width / stage.offsetWidth;
+    stage.style.setProperty("--config-scale", scale);
+    viewport.style.height = Math.ceil(stage.getBoundingClientRect().height) + "px";
+    viewport.classList.add("is-fitted");
+  }
+
+  fit();
+  if ("ResizeObserver" in window) {
+    var fitObserver = new ResizeObserver(fit);
+    fitObserver.observe(viewport);
+    fitObserver.observe(stage);
+  } else {
+    window.addEventListener("resize", fit);
+    document.fonts.ready.then(fit);
+  }
+
+  if (window.parent !== window && "ResizeObserver" in window) {
+    document.documentElement.classList.add("cps-config-embedded");
+    var isFile = location.protocol === "file:";
+    var targetOrigin = isFile ? "*" : location.origin;
+
+    function reportHeight() {
+      window.parent.postMessage({
+        type: "cps-configure:height",
+        height: Math.ceil(document.body.getBoundingClientRect().height)
+      }, targetOrigin);
+    }
+
+    window.addEventListener("message", function (event) {
+      if (event.source !== window.parent ||
+          (event.origin !== location.origin && !(isFile && event.origin === "null"))) return;
+      var message = event.data;
+      if (message === "cps-configure:measure") reportHeight();
+      if (message && message.type === "cps-preview:theme" &&
+          (message.value === "light" || message.value === "dark")) {
+        preview.querySelector('input[name="config-theme"][value="' + message.value + '"]').checked = true;
+      }
+    });
+    new ResizeObserver(reportHeight).observe(document.body);
+  }
+
+  preview.querySelectorAll(".cps-config__card").forEach(function (card) {
+    var reset = card.querySelector(".cps-config__reset");
+    if (!reset) return;
+    var fields = Array.from(card.querySelectorAll(".cps-config__field"), function (field) {
+      var slider = field.querySelector('input[type="range"]');
+      var number = field.querySelector('input[type="number"]');
+
+      function update(value) {
+        slider.value = value;
+        number.value = slider.value;
+        field.style.setProperty("--range-fill", 100 * slider.valueAsNumber / Number(slider.max) + "%");
+      }
+
+      slider.addEventListener("input", function () { update(slider.value); });
+      number.addEventListener("input", function () {
+        if (number.value && number.validity.valid) update(number.value);
+      });
+      number.addEventListener("change", function () {
+        update(number.value || slider.value);
+      });
+      return function () { update(slider.defaultValue); };
+    });
+
+    reset.addEventListener("click", function () {
+      fields.forEach(function (restore) { restore(); });
+      card.querySelectorAll(".cps-config__disks input").forEach(function (disk) {
+        disk.value = disk.defaultValue;
+      });
+    });
+  });
+
+  var advanced = preview.querySelector("[data-config-advanced]");
+  advanced.addEventListener("change", function () {
+    preview.querySelector("[data-config-advanced-label]").textContent = advanced.checked ? "On" : "Off";
+    preview.querySelectorAll("[data-config-extra]").forEach(function (card) {
+      card.hidden = !advanced.checked;
+    });
+    fit();
+  });
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  var observer = new IntersectionObserver(function (entries) {
+    var delay = 0;
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.style.setProperty("--config-delay", delay + "ms");
+      entry.target.classList.replace("is-pending", "is-entering");
+      observer.unobserve(entry.target);
+      delay += 65;
+    });
+  }, { threshold: 0.12 });
+
+  var panels = preview.querySelectorAll(".cps-config-enter");
+  panels.forEach(function (panel) { panel.classList.add("is-pending"); });
+  document.fonts.ready.then(function () {
+    panels.forEach(function (panel) { observer.observe(panel); });
+  });
+})();
+
+
+/* ---------------------------------------------------------
+   Cloud Pak System monitoring prototype
+   --------------------------------------------------------- */
+(function () {
+  var stage = document.querySelector(".cps-monitor__stage");
+  if (!stage) return;
+  var page = document.documentElement;
+  var scroll = stage.closest(".cps-monitor__scroll");
+  var sizer = stage.parentElement;
+
+  function fit() {
+    var scale = scroll.clientWidth / stage.offsetWidth;
+    scroll.style.setProperty("--monitor-scale", scale);
+    sizer.style.height = Math.ceil(stage.getBoundingClientRect().height) + "px";
+  }
+
+  function show(screen) {
+    page.dataset.screen = screen;
+    stage.querySelectorAll("[data-monitor-view]").forEach(function (button) {
+      button.setAttribute("aria-pressed", button.dataset.monitorView === screen);
+    });
+    stage.querySelectorAll("[data-monitor-panel]").forEach(function (panel) {
+      panel.hidden = panel.dataset.monitorPanel !== screen;
+    });
+    fit();
+    scroll.scrollTop = 0;
+  }
+
+  stage.querySelectorAll("[data-monitor-view]").forEach(function (button) {
+    button.addEventListener("click", function () { show(button.dataset.monitorView); });
+  });
+  show(new URLSearchParams(location.search).get("screen") === "nodes" ? "nodes" : "dashboard");
+
+  if ("ResizeObserver" in window) {
+    var resize = new ResizeObserver(fit);
+    resize.observe(scroll);
+    resize.observe(stage);
+  } else {
+    window.addEventListener("resize", fit);
+  }
+
+  stage.querySelectorAll("[data-monitor-find]").forEach(function (field) {
+    var card = field.closest(".cps-monitor__card");
+    var rows = Array.from(card.querySelectorAll("tbody tr"));
+    var empty = card.querySelector("[data-monitor-empty]");
+    var pagination = card.querySelector(".cps-monitor__pagination");
+    field.addEventListener("input", function () {
+      var query = field.value.trim().toLowerCase();
+      rows.forEach(function (row) {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+      });
+      empty.hidden = rows.some(function (row) { return !row.hidden; });
+      pagination.hidden = !!query;
+      fit();
+    });
+  });
+
+  if (window.parent === window) {
+    var theme = document.querySelector(".cps-monitor__review .cps-config__theme");
+    theme.addEventListener("change", function () {
+      page.dataset.theme = theme.querySelector(":checked").value;
+    });
+  } else {
+    page.classList.add("cps-monitor-embedded");
+    window.addEventListener("message", function (event) {
+      if (event.source !== window.parent ||
+          (event.origin !== location.origin && !(location.protocol === "file:" && event.origin === "null"))) return;
+      var message = event.data;
+      if (message && message.type === "cps-preview:theme" &&
+          (message.value === "light" || message.value === "dark")) {
+        page.dataset.theme = message.value;
+      }
+    });
+  }
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  stage.classList.add("is-waiting");
+  document.fonts.ready.then(function () {
+    var observer = new IntersectionObserver(function (entries) {
+      if (entries[0].intersectionRatio < 0.45) return;
+      stage.classList.replace("is-waiting", "is-playing");
+      observer.disconnect();
+    }, { threshold: 0.45 });
+    observer.observe(scroll);
+  });
+})();
+
+
+/* ---------------------------------------------------------
    Works grid size (ceramics home)
    The 2x / 3x / 4x buttons set the number of grid columns, with a quick,
    quiet crossfade: the grid (photos and lines together) fades out to the
@@ -2293,14 +2595,16 @@ function orbFlash(orb, delay) {
     mock.addEventListener("mouseleave", function () {
       if (!mock.contains(document.activeElement)) release();
     });
-    view.addEventListener("focus", hold);
-    view.addEventListener("blur", function () { if (!mock.matches(":hover")) release(); });
+    view.addEventListener("focusin", hold);
+    view.addEventListener("focusout", function (event) {
+      if (!mock.contains(event.relatedTarget) && !mock.matches(":hover")) release();
+    });
     view.addEventListener("touchstart", hold, { passive: true });
     view.addEventListener("touchend", function () { held = false; schedule(RESUME_MS * 3); }, { passive: true });
     view.addEventListener("wheel", function () { if (!held) { stop(); schedule(RESUME_MS * 2); } }, { passive: true });
 
     new IntersectionObserver(function (entries) {
-      visible = entries[0].isIntersecting;
+      visible = entries[0].intersectionRatio >= 0.5;
       if (visible) schedule(PAUSE_MS); else stop();
     }, { threshold: 0.5 }).observe(mock);
 
