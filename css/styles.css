@@ -1247,7 +1247,8 @@ a.work-squares__item:focus-visible {
 
 /* Hover tooltip on a phrase in the intro (data-tip, see js/main.js).
    A dotted underline hints there's more to read. */
-.intro-tip {
+.intro-tip,
+.wiki-tip {
   cursor: help;
   text-decoration: underline dotted;
   text-decoration-thickness: 1px;

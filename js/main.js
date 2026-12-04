@@ -1040,6 +1040,196 @@ function orbFlash(orb, delay) {
 })();
 
 /* ---------------------------------------------------------
+   Hover tooltips and live Wikipedia previews
+   A small white box with a thin black line that follows the mouse while
+   it's over a phrase (tap to open and close on touch screens).
+   Any element with `data-wiki="Article_name"` gets one: on the first hover
+   it fetches a condensed preview of that Wikipedia article (title, lead
+   photo, opening paragraph) from Wikipedia's public summary feed. Nothing
+   loads until someone hovers. Optional `data-wiki-title` and
+   `data-wiki-text` are shown instead if Wikipedia can't be reached.
+   The typing intro uses the same box through window.attachTip.
+   --------------------------------------------------------- */
+(function () {
+  var boxes = {};      // one box per tooltip, by id
+  var open = null;     // the box showing now
+  var wanted = null;   // the box the pointer is waiting on
+  var timer = null;
+  var x = 0;           // where the pointer last was
+  var y = 0;
+
+  function place(box) {
+    // Just below and to the right of the pointer, kept inside the window;
+    // flips above the pointer when there's no room below
+    var margin = 16;
+    // Measure at the left edge, so its old spot can't squeeze its width
+    box.style.left = "0px";
+    var w = box.offsetWidth;
+    var h = box.offsetHeight;
+    var left = Math.min(x + 14, window.innerWidth - w - margin);
+    var top = y + 22;
+    if (top + h > window.innerHeight - margin) top = y - h - 14;
+    box.style.left = Math.max(margin, left) + "px";
+    box.style.top = Math.max(margin, top) + "px";
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    wanted = null;
+    if (open) open.classList.remove("is-open");
+    open = null;
+  }
+
+  function show(box, cfg) {
+    wanted = box;
+    loadWiki(box, cfg);
+    // Nothing to show yet (still loading, with no written text): it opens
+    // as soon as the preview arrives, if the pointer is still there
+    if (!box.firstChild) return;
+    if (open && open !== box) open.classList.remove("is-open");
+    open = box;
+    place(box);
+    box.classList.add("is-open");
+  }
+
+  function loadWiki(box, cfg) {
+    if (!cfg.wiki || box.getAttribute("data-wiki-state") || !window.fetch) return;
+    box.setAttribute("data-wiki-state", "loading");
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(cfg.wiki))
+      .then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data.extract) throw new Error("empty");
+        var wrap = document.createElement("div");
+        wrap.className = "wiki-peek";
+
+        // The article's own spelling (e.g. "z/OS", not "Z/OS"), as plain text
+        var name = data.title;
+        if (data.displaytitle && window.DOMParser) {
+          var parsed = new DOMParser().parseFromString(data.displaytitle, "text/html");
+          name = parsed.body.textContent || name;
+        }
+        var title = document.createElement("p");
+        title.className = "wiki-peek__title";
+        title.textContent = name;
+
+        var source = document.createElement("p");
+        source.className = "wiki-peek__source";
+        source.textContent = "From Wikipedia, the free encyclopedia";
+
+        var body = document.createElement("div");
+        body.className = "wiki-peek__body";
+        if (data.thumbnail && data.thumbnail.source) {
+          var img = document.createElement("img");
+          img.className = "wiki-peek__img";
+          img.src = data.thumbnail.source;
+          img.alt = "";
+          img.width = data.thumbnail.width;
+          img.height = data.thumbnail.height;
+          // Re-fit the box once the photo has its size
+          img.addEventListener("load", function () {
+            if (open === box) place(box);
+          });
+          body.appendChild(img);
+        }
+        var text = document.createElement("p");
+        text.className = "wiki-peek__text";
+        text.textContent = data.extract;
+        body.appendChild(text);
+
+        wrap.append(title, source, body);
+        box.textContent = "";
+        box.appendChild(wrap);
+        box.classList.add("tooltip--wiki");
+        box.setAttribute("data-wiki-state", "done");
+        if (open === box) place(box);
+        else if (wanted === box) show(box, cfg);
+      })
+      .catch(function () {
+        box.setAttribute("data-wiki-state", "failed"); // keep the written text
+      });
+  }
+
+  function makeBox(cfg) {
+    var box = document.createElement("div");
+    box.className = "tooltip";
+    box.id = cfg.id;
+    box.setAttribute("role", "tooltip");
+    // Optional small bold sans headline, then the written text
+    if (cfg.title) {
+      var head = document.createElement("span");
+      head.className = "tooltip__title";
+      head.textContent = cfg.title;
+      box.append(head, " ");
+    }
+    if (cfg.text) box.append(cfg.text);
+    document.body.appendChild(box);
+    return box;
+  }
+
+  var listening = false;
+  function listen() {
+    if (listening) return;
+    listening = true;
+    window.addEventListener("scroll", hide, { passive: true });
+    window.addEventListener("resize", hide);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") hide();
+    });
+    // On touch screens, tapping anywhere else closes it
+    document.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "mouse" && !event.target.closest(".has-tip")) hide();
+    });
+  }
+
+  // cfg: { id, wiki, title, text }. The same id always reuses one box.
+  window.attachTip = function (target, cfg) {
+    listen();
+    var box = boxes[cfg.id] || (boxes[cfg.id] = makeBox(cfg));
+    target.classList.add("has-tip");
+    target.addEventListener("mouseenter", function (event) {
+      x = event.clientX;
+      y = event.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(function () { show(box, cfg); }, 150);
+    });
+    target.addEventListener("mousemove", function (event) {
+      x = event.clientX;
+      y = event.clientY;
+      if (open === box) place(box);
+    });
+    target.addEventListener("mouseleave", function () {
+      clearTimeout(timer);
+      timer = setTimeout(hide, 150);
+    });
+    target.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse") return;
+      x = event.clientX;
+      y = event.clientY;
+      if (open === box) hide();
+      else show(box, cfg);
+    });
+    return box;
+  };
+  window.hideTip = hide;
+
+  document.querySelectorAll("[data-wiki]").forEach(function (target, i) {
+    var id = "wiki-tip-" + (i + 1);
+    target.classList.add("wiki-tip");
+    // Screen readers hear the written text (or the preview) as its description
+    target.setAttribute("aria-describedby", id);
+    window.attachTip(target, {
+      id: id,
+      wiki: target.getAttribute("data-wiki"),
+      title: target.getAttribute("data-wiki-title"),
+      text: target.getAttribute("data-wiki-text")
+    });
+  });
+})();
+
+/* ---------------------------------------------------------
    Typing intro + intro carousel
    The element with `data-type-in` types itself into place on page load,
    letter by letter, with a thin blue caret leading the way.
@@ -1071,156 +1261,32 @@ function orbFlash(orb, delay) {
   }
   var run = 0; // increases each time typing restarts, so an older run stops
 
-  // Hover tooltip: `data-tip` names a phrase in the page's own line and
-  // `data-tip-text` is what the small serif box under it says
+  // Hover tooltip: `data-tip` names a phrase in the page's own line; it
+  // gets the shared tooltip (see "Hover tooltips" above), with a live
+  // preview of the `data-tip-wiki` article, and `data-tip-title` /
+  // `data-tip-text` as the written fallback
   var tipPhrase = el.getAttribute("data-tip");
   var tipText = el.getAttribute("data-tip-text");
-  var tipBox = null;
-  var tipTimer = null;
   function tipRange(text) {
-    if (!tipPhrase || !tipText || text !== pageText) return null;
+    if (!tipPhrase || !tipText || text !== pageText || !window.attachTip) return null;
     // Line breaks count as spaces, so a phrase can run across two lines
     var k = text.replace(/\s/g, " ").toLowerCase().indexOf(tipPhrase.toLowerCase());
     return k < 0 ? null : [k, k + tipPhrase.length];
   }
   function hideTip() {
-    clearTimeout(tipTimer);
-    if (tipBox) tipBox.classList.remove("is-open");
-  }
-  // Where the pointer last was, so the box opens (and follows) at the mouse
-  var tipX = 0;
-  var tipY = 0;
-  function placeTip() {
-    // Just below and to the right of the pointer, kept inside the window;
-    // flips above the pointer when there's no room below
-    var margin = 16;
-    // Measure at the left edge, so its old spot can't squeeze its width
-    tipBox.style.left = "0px";
-    var w = tipBox.offsetWidth;
-    var h = tipBox.offsetHeight;
-    var left = Math.min(tipX + 14, window.innerWidth - w - margin);
-    var top = tipY + 22;
-    if (top + h > window.innerHeight - margin) top = tipY - h - 14;
-    tipBox.style.left = Math.max(margin, left) + "px";
-    tipBox.style.top = Math.max(margin, top) + "px";
-  }
-  function showTip() {
-    loadWiki();
-    placeTip();
-    tipBox.classList.add("is-open");
-  }
-
-  // `data-tip-wiki` names a Wikipedia article: on the first hover the box
-  // swaps its own text for a small live preview of that article (title,
-  // lead photo, opening paragraph), fetched from Wikipedia's public summary
-  // feed. Nothing loads until someone hovers. If Wikipedia can't be reached,
-  // the box keeps the text written in data-tip-text.
-  var wikiState = "idle";
-  function loadWiki() {
-    var page = el.getAttribute("data-tip-wiki");
-    if (!page || wikiState !== "idle" || !window.fetch) return;
-    wikiState = "loading";
-    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(page))
-      .then(function (response) {
-        if (!response.ok) throw new Error(response.status);
-        return response.json();
-      })
-      .then(function (data) {
-        if (!data.extract) throw new Error("empty");
-        var wrap = document.createElement("div");
-        wrap.className = "wiki-peek";
-
-        var title = document.createElement("p");
-        title.className = "wiki-peek__title";
-        title.textContent = data.title;
-
-        var source = document.createElement("p");
-        source.className = "wiki-peek__source";
-        source.textContent = "From Wikipedia, the free encyclopedia";
-
-        var body = document.createElement("div");
-        body.className = "wiki-peek__body";
-        if (data.thumbnail && data.thumbnail.source) {
-          var img = document.createElement("img");
-          img.className = "wiki-peek__img";
-          img.src = data.thumbnail.source;
-          img.alt = "";
-          img.width = data.thumbnail.width;
-          img.height = data.thumbnail.height;
-          // Re-fit the box once the photo has its size
-          img.addEventListener("load", function () {
-            if (tipBox.classList.contains("is-open")) placeTip();
-          });
-          body.appendChild(img);
-        }
-        var text = document.createElement("p");
-        text.className = "wiki-peek__text";
-        text.textContent = data.extract;
-        body.appendChild(text);
-
-        wrap.append(title, source, body);
-        tipBox.textContent = "";
-        tipBox.appendChild(wrap);
-        tipBox.classList.add("tooltip--wiki");
-        wikiState = "done";
-        if (tipBox.classList.contains("is-open")) placeTip();
-      })
-      .catch(function () {
-        wikiState = "failed"; // keep the written text
-      });
+    if (window.hideTip) window.hideTip();
   }
   function makeTip() {
     var span = document.createElement("span");
     span.className = "intro-tip";
-    if (!tipBox) {
-      tipBox = document.createElement("div");
-      tipBox.className = "tooltip";
-      tipBox.id = "intro-tip";
-      tipBox.setAttribute("role", "tooltip");
-      // `data-tip-title` is an optional sans-serif headline above the text
-      var title = el.getAttribute("data-tip-title");
-      if (title) {
-        var head = document.createElement("span");
-        head.className = "tooltip__title";
-        head.textContent = title;
-        tipBox.append(head, " ");
-      }
-      tipBox.append(tipText);
-      document.body.appendChild(tipBox);
-      // Screen readers hear it as the heading's description
-      heading.setAttribute("aria-describedby", "intro-tip");
-      window.addEventListener("scroll", hideTip, { passive: true });
-      window.addEventListener("resize", hideTip);
-      document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") hideTip();
-      });
-      // On touch screens, tapping anywhere else closes it
-      document.addEventListener("pointerdown", function (event) {
-        if (event.pointerType !== "mouse" && !event.target.closest(".intro-tip")) hideTip();
-      });
-    }
-    span.addEventListener("mouseenter", function (event) {
-      tipX = event.clientX;
-      tipY = event.clientY;
-      clearTimeout(tipTimer);
-      tipTimer = setTimeout(showTip, 150);
+    window.attachTip(span, {
+      id: "intro-tip",
+      wiki: el.getAttribute("data-tip-wiki"),
+      title: el.getAttribute("data-tip-title"),
+      text: tipText
     });
-    span.addEventListener("mousemove", function (event) {
-      tipX = event.clientX;
-      tipY = event.clientY;
-      if (tipBox.classList.contains("is-open")) placeTip();
-    });
-    span.addEventListener("mouseleave", function () {
-      clearTimeout(tipTimer);
-      tipTimer = setTimeout(hideTip, 150);
-    });
-    span.addEventListener("pointerdown", function (event) {
-      if (event.pointerType === "mouse") return;
-      tipX = event.clientX;
-      tipY = event.clientY;
-      if (tipBox.classList.contains("is-open")) hideTip();
-      else showTip();
-    });
+    // Screen readers hear it as the heading's description
+    heading.setAttribute("aria-describedby", "intro-tip");
     return span;
   }
 
