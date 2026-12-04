@@ -1,0 +1,144 @@
+<!--
+  PARKED: the slow radar sweep for the Watson AIOps homepage card cover,
+  saved on 2026-12-03 when the card went back to the static image only.
+  This file is not a page and is never published (scripts/build.sh skips
+  the parked/ folder).
+
+  What it does: a thin line circles the cover once every 14 seconds from the
+  center of the frame (the middle of the diamond's center line). The still's
+  colors light up as the line passes and fade out behind it. It pauses off
+  screen and while the card is hovered (the live AIOps screen shows then).
+  Reduced motion: the canvas is removed and the still shows as is.
+
+  To bring it back:
+  1. In index.html, inside <div class="card-cover card-cover--aiops">, add
+     this right after the cover <img>:
+       <canvas class="card-cover__art radar" aria-hidden="true"></canvas>
+  2. In js/main.js, paste the script below back in, before the
+     "Sync the Cloud Pak System prototype themes" section.
+  No CSS is needed; it uses the existing .card-cover__art styles.
+-->
+<script>
+/* ---------------------------------------------------------
+   Watson AIOps card cover: a slow radar sweep over the blast radius
+   The still (images/projects/watson-aiops/cover.webp) holds the beams of
+   light around the incident. A thin line circles the incident once every
+   14 s; each beam's color is painted in as the line passes and fades out
+   behind it, so the colors show up one at a time. The still stays
+   underneath for reduced motion and if anything here can't run. Runs only
+   while the card is on screen and the cover is down.
+   --------------------------------------------------------- */
+(function () {
+  var canvas = document.querySelector(".radar");
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext("2d");
+  if (!ctx.createConicGradient ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    canvas.remove();
+    return;
+  }
+  var cover = canvas.closest(".card-cover");
+  var art = cover.querySelector("img.card-cover__art");
+  var IMG_W = 2400, IMG_H = 1600, CX = 1200, CY = 800;  // the incident, in the still's pixels
+  var PERIOD = 14;      // seconds per turn
+  var FADE = 3.2;       // seconds for a painted color to fade (about 1/e)
+  var buffer = document.createElement("canvas");
+  var bctx = buffer.getContext("2d");
+  var w = 0, h = 0, dpr = 1, ready = false, onScreen = false, raf = 0, last = null;
+  var angle = -2.2;     // start just before the warm beams, so color comes soon
+
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = buffer.width = Math.round(w * dpr);
+    canvas.height = buffer.height = Math.round(h * dpr);
+  }
+
+  function draw() {
+    // place the still exactly as object-fit: cover does
+    var s = Math.max(w / IMG_W, h / IMG_H);
+    var dw = IMG_W * s, dh = IMG_H * s, dx = (w - dw) / 2, dy = (h - dh) / 2;
+    var cx = dx + CX * s, cy = dy + CY * s;
+    var reach = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+
+    // 1. the beams, masked by the sweep's afterglow: full just behind the
+    //    line, fading back around the circle
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bctx.globalCompositeOperation = "source-over";
+    bctx.clearRect(0, 0, w, h);
+    bctx.drawImage(art, dx, dy, dw, dh);
+    var glow = bctx.createConicGradient(angle, cx, cy);
+    for (var i = 0; i <= 24; i++) {
+      var u = i / 24, a = Math.exp(-(1 - u) * PERIOD / FADE);
+      glow.addColorStop(u, "rgba(0,0,0," + (i === 0 ? 0 : a).toFixed(3) + ")");
+    }
+    bctx.globalCompositeOperation = "destination-in";
+    bctx.fillStyle = glow;
+    bctx.fillRect(0, 0, w, h);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(buffer, 0, 0, w, h);
+
+    // 2. a faint wash trailing the line, and the line itself
+    ctx.globalCompositeOperation = "lighter";
+    var trail = ctx.createConicGradient(angle, cx, cy);
+    trail.addColorStop(0, "rgba(255,255,255,0)");
+    trail.addColorStop(0.8, "rgba(255,255,255,0)");
+    for (var j = 1; j <= 8; j++) {
+      var v = j / 8;
+      trail.addColorStop(0.8 + 0.1999 * v, "rgba(255,255,255," + (0.03 * v * v).toFixed(4) + ")");
+    }
+    trail.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = trail;
+    ctx.fillRect(0, 0, w, h);
+    var ex = cx + Math.cos(angle) * reach, ey = cy + Math.sin(angle) * reach;
+    var line = ctx.createLinearGradient(cx, cy, ex, ey);
+    line.addColorStop(0, "rgba(255,255,255,0.55)");
+    line.addColorStop(1, "rgba(255,255,255,0.04)");
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+
+    // 3. the incident stays lit
+    ctx.globalCompositeOperation = "source-over";
+    var core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14 * s * 3);
+    core.addColorStop(0, "rgba(255,236,200,1)");
+    core.addColorStop(0.12, "rgba(255,236,200,0.9)");
+    core.addColorStop(0.3, "rgba(255,220,160,0.12)");
+    core.addColorStop(1, "rgba(255,220,160,0)");
+    ctx.fillStyle = core;
+    ctx.beginPath(); ctx.arc(cx, cy, 14 * s * 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function frame(now) {
+    if (last !== null) angle += Math.min(0.1, (now - last) / 1000) * Math.PI * 2 / PERIOD;
+    last = now;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function update() {
+    var run = ready && onScreen && !cover.classList.contains("is-live");
+    if (run && !raf) { last = null; raf = requestAnimationFrame(frame); }
+    if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  function start() {
+    ready = true;
+    size();
+    draw();
+    update();
+  }
+  if (art.complete && art.naturalWidth) start();
+  else art.addEventListener("load", start);
+
+  new ResizeObserver(function () { if (ready) { size(); draw(); } }).observe(canvas);
+  new IntersectionObserver(function (entries) {
+    onScreen = entries[0].isIntersecting;
+    update();
+  }).observe(canvas);
+  new MutationObserver(update).observe(cover, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shape shifter: designer</title>
+  <style>
+    /* Standalone test page. Uses the same font, colors and box style as the site. */
+    @font-face {
+      font-family: "Alte Haas Grotesk";
+      src: url("../../fonts/AlteHaasGroteskRegular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: block;
+    }
+
+    :root {
+      --black: #000;
+      --white: #fff;
+      --accent: #1f3fd8;
+      --gradient-top: #fff;
+      --gradient-bottom: #7cb0ff;
+      --font-sans: "Alte Haas Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --gutter: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: var(--gutter);
+      background: linear-gradient(var(--gradient-top), var(--gradient-bottom)) fixed;
+      font-family: var(--font-sans);
+      color: var(--black);
+    }
+
+    .stage {
+      position: relative;
+      background: var(--white);
+      border: 1px solid var(--black);
+      height: min(70vh, 56vw);
+      min-height: 260px;
+      overflow: hidden;
+    }
+
+    /* The real word. Hidden while the characters move, then fades in. */
+    .word {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+    .word.is-settled { opacity: 1; }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: opacity 200ms ease;
+    }
+    canvas.is-settled { opacity: 0; }
+
+    .controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -1px; /* share the stage's bottom line */
+    }
+
+    .replay {
+      font: inherit;
+      font-size: 14px;
+      background: var(--white);
+      color: var(--black);
+      border: 1px solid var(--black);
+      border-radius: 0;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .replay:hover,
+    .replay:focus-visible {
+      background: var(--accent);
+      color: var(--white);
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <h1 class="word" id="word">designer</h1>
+  </div>
+  <div class="controls">
+    <button class="replay" id="replay" type="button">Replay</button>
+  </div>
+
+  <script>
+  (function () {
+    var stage = document.getElementById("stage");
+    var canvas = document.getElementById("canvas");
+    var word = document.getElementById("word");
+    var replay = document.getElementById("replay");
+    var ctx = canvas.getContext("2d");
+
+    var GLYPHS = [".", ":", "-", "=", "+", "*", "#", "@"]; // light to dense
+    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Timing (ms)
+    var MOVE = 420;     // how long one shape-to-shape move takes
+    var HOLD = 100;     // how long each shape rests before moving on
+    var SWEEP = 180;    // left-to-right stagger across the stage
+    var SCRAMBLE = 55;  // how often a moving character changes
+
+    var W, H, cell, cols, rows, dpr, fontSize;
+    var particles = [];
+    var shapes = [];
+    var frame = 0;
+
+    function sizeWord() {
+      // Fit the real word to about 78% of the stage width.
+      word.style.fontSize = "100px";
+      var w = word.getBoundingClientRect().width;
+      fontSize = Math.min(100 * (stage.clientWidth * 0.78) / w, stage.clientHeight * 0.6);
+      word.style.fontSize = fontSize + "px";
+    }
+
+    function setup() {
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      sizeWord();
+      cell = W < 600 ? 5 : 7;
+      cols = Math.ceil(W / cell);
+      rows = Math.ceil(H / cell);
+    }
+
+    // Draw a shape into a tiny canvas (one pixel = one cell) and read how
+    // filled each cell is. Returns a list of filled cells with their fill.
+    function sample(draw) {
+      var c = document.createElement("canvas");
+      c.width = cols;
+      c.height = rows;
+      var g = c.getContext("2d", { willReadFrequently: true });
+      g.fillStyle = "#fff";
+      g.strokeStyle = "#fff";
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      draw(g, cols, rows);
+      var data = g.getImageData(0, 0, cols, rows).data;
+      var out = [];
+      var cx = cols / 2, cy = rows / 2;
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var a = data[(y * cols + x) * 4 + 3] / 255;
+          if (a > 0.12) {
+            out.push({ x: x, y: y, cov: a, ang: Math.atan2(y + 0.5 - cy, x + 0.5 - cx) });
+          }
+        }
+      }
+      // Sort by angle around the center so neighbors stay neighbors
+      // from one shape to the next (gives the morph a gentle swirl).
+      out.sort(function (a, b) { return a.ang - b.ang; });
+      return out;
+    }
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    // A smooth, lumpy closed shape: points around an ellipse with a random
+    // radius, joined with curves through their midpoints.
+    function blobPath(g, cx, cy, rx, ry, lumps, wobble) {
+      var pts = [];
+      for (var i = 0; i < lumps; i++) {
+        var a = (i / lumps) * Math.PI * 2 + rand(-0.2, 0.2);
+        var k = rand(1 - wobble, 1 + wobble * 0.4);
+        pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+      }
+      g.beginPath();
+      var mid = function (p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+      var start = mid(pts[lumps - 1], pts[0]);
+      g.moveTo(start[0], start[1]);
+      for (i = 0; i < lumps; i++) {
+        var m = mid(pts[i], pts[(i + 1) % lumps]);
+        g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+      }
+      g.closePath();
+      g.fill();
+    }
+
+    function buildShapes() {
+      // Where the word's ink sits, in cells. Every shape stays in this space.
+      var box = word.getBoundingClientRect();
+      var sbox = stage.getBoundingClientRect();
+      var f = fontSize / cell;
+      var fontCss = "400 " + f + "px " + getComputedStyle(word).fontFamily;
+      var probe = document.createElement("canvas").getContext("2d");
+      probe.font = fontCss;
+      if ("letterSpacing" in probe) probe.letterSpacing = (-0.02 * f) + "px";
+      var m = probe.measureText("designer");
+      var left = (box.left - sbox.left - 1) / cell;  // -1 for the stage border
+      var top = (box.top - sbox.top - 1) / cell;
+      // With line-height: 1 the browser centers the font's box in one em.
+      var baseline = top + (f - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+      var ink = {
+        x: left - m.actualBoundingBoxLeft,
+        y: baseline - m.actualBoundingBoxAscent,
+        w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+        h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
+      };
+      var midY = ink.y + ink.h * 0.55;
+
+      // 1. One long, soft blob filling the word's space.
+      var blob = sample(function (g) {
+        blobPath(g, ink.x + ink.w / 2, midY, ink.w * 0.5, ink.h * 0.58, 10, 0.45);
+      });
+
+      // 2. Cubist: tilted planes across the word's space, each a different
+      // density, with thin gaps where they overlap so each plane reads.
+      var cubist = sample(function (g) {
+        var n = 6, slot = ink.w / n;
+        var tones = [1, 0.4, 0.85, 0.3, 0.7, 0.5].sort(function () { return Math.random() - 0.5; });
+        g.lineWidth = 0.9;
+        for (var i = 0; i < n; i++) {
+          var x0 = ink.x + slot * i - slot * rand(0, 0.3);
+          var x1 = ink.x + slot * (i + 1) + slot * rand(0, 0.3);
+          var t = ink.y + rand(0, ink.h * 0.3), b = ink.y + ink.h - rand(0, ink.h * 0.25);
+          var lean = rand(-0.35, 0.35) * slot;
+          g.beginPath();
+          if (Math.random() < 0.35) {
+            // a triangle
+            g.moveTo(x0 + lean, b);
+            g.lineTo(x0 + (x1 - x0) * rand(0.3, 0.7), t);
+            g.lineTo(x1 - lean, b - rand(0, ink.h * 0.2));
+          } else {
+            g.moveTo(x0 + lean, t + rand(0, ink.h * 0.15));
+            g.lineTo(x1 + lean * 0.5, t);
+            g.lineTo(x1 - lean, b - rand(0, ink.h * 0.2));
+            g.lineTo(x0 - lean * 0.5, b);
+          }
+          g.closePath();
+          // Cut a seam along the edge first, then fill the plane in its tone.
+          g.globalCompositeOperation = "destination-out";
+          g.globalAlpha = 1;
+          g.stroke();
+          g.globalCompositeOperation = "source-over";
+          g.globalAlpha = tones[i];
+          g.fill();
+        }
+        g.globalAlpha = 1;
+      });
+
+      // 3. A run of smaller blobs, roughly where the letters fall.
+      var clumps = sample(function (g) {
+        var n = 5, step = ink.w / n;
+        for (var i = 0; i < n; i++) {
+          var cx = ink.x + step * (i + 0.5) + rand(-step * 0.15, step * 0.15);
+          var ry = ink.h * rand(0.22, 0.38);
+          blobPath(g, cx, midY + rand(-ink.h * 0.1, ink.h * 0.1), step * rand(0.42, 0.6), ry, 9, 0.3);
+        }
+      });
+
+      // 4. The word, placed exactly where the real text sits.
+      var text = sample(function (g) {
+        g.font = fontCss;
+        if ("letterSpacing" in g) g.letterSpacing = (-0.02 * f) + "px";
+        g.textBaseline = "alphabetic";
+        g.fillText("designer", left, baseline);
+      });
+
+      shapes = [blob, cubist, clumps, text];
+      return ink;
+    }
+
+    function makeParticles(ink) {
+      var n = 0;
+      shapes.forEach(function (s) { n = Math.max(n, s.length); });
+      particles = [];
+      for (var i = 0; i < n; i++) {
+        // Start as loose dust scattered around the word's space.
+        var x = ink.x - ink.w * 0.08 + Math.random() * ink.w * 1.16;
+        var y = ink.y - ink.h * 0.25 + Math.random() * ink.h * 1.5;
+        particles.push({
+          x: x, y: y, fromX: x, fromY: y, toX: x, toY: y,
+          ang: Math.atan2(y - rows / 2, x - cols / 2),
+          cov: 0.1, glyph: ".", delay: 0, nextScramble: 0, moving: false
+        });
+      }
+      particles.sort(function (a, b) { return a.ang - b.ang; });
+    }
+
+    // Point every character at a cell in the next shape. Shapes with fewer
+    // cells than characters spread them evenly, so some cells get two.
+    function target(shape) {
+      var n = particles.length, m = shape.length;
+      for (var i = 0; i < n; i++) {
+        var p = particles[i];
+        var t = shape[Math.floor(i * m / n)];
+        p.fromX = p.x;
+        p.fromY = p.y;
+        p.toX = t.x;
+        p.toY = t.y;
+        // Vary the density a little so solid areas read as a mix of characters.
+        p.cov = t.cov * (0.6 + Math.random() * 0.4);
+        p.delay = (t.x / cols) * SWEEP + Math.random() * 90;
+      }
+    }
+
+    function ease(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function glyphFor(cov) {
+      return GLYPHS[Math.min(GLYPHS.length - 1, Math.floor(cov * GLYPHS.length))];
+    }
+
+    function draw(now, stepStart) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = "400 " + (cell * 1.25) + "px " + getComputedStyle(word).fontFamily;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      var still = true;
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        var t = Math.max(0, Math.min(1, (now - stepStart - p.delay) / MOVE));
+        var e = ease(t);
+        p.x = p.fromX + (p.toX - p.fromX) * e;
+        p.y = p.fromY + (p.toY - p.fromY) * e;
+        p.moving = t < 1;
+        if (p.moving) {
+          still = false;
+          if (now > p.nextScramble) {
+            p.glyph = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+            p.nextScramble = now + SCRAMBLE * (0.6 + Math.random() * 0.8);
+          }
+        } else {
+          p.glyph = glyphFor(p.cov);
+        }
+      }
+
+      // Settled characters in black, moving ones in the accent blue.
+      ctx.fillStyle = "#000";
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        if (!p.moving) ctx.fillText(p.glyph, (p.x + 0.5) * cell, (p.y + 0.5) * cell);
+      }
+      ctx.fillStyle = "#1f3fd8";
+      for (i = 0; i < particles.length; i++) {
+        p = particles[i];
+        if (p.moving) ctx.fillText(p.glyph, (p.x + 0.5) * cell, (p.y + 0.5) * cell);
+      }
+      return still;
+    }
+
+    function play() {
+      cancelAnimationFrame(frame);
+      word.classList.remove("is-settled");
+      canvas.classList.remove("is-settled");
+
+      setup();
+      var ink = buildShapes();
+
+      if (reduceMotion) {
+        word.classList.add("is-settled");
+        canvas.classList.add("is-settled");
+        return;
+      }
+
+      makeParticles(ink);
+      var step = 0;
+      var stepStart = performance.now() + 80; // short pause on the dust
+      target(shapes[0]);
+      var restUntil = 0;
+
+      function tick(now) {
+        var still = draw(now, stepStart);
+        if (still) {
+          if (!restUntil) restUntil = now + (step === shapes.length - 1 ? 120 : HOLD);
+          if (now >= restUntil) {
+            restUntil = 0;
+            step++;
+            if (step >= shapes.length) {
+              // The characters hand over to the real word.
+              word.classList.add("is-settled");
+              canvas.classList.add("is-settled");
+              return;
+            }
+            target(shapes[step]);
+            stepStart = now;
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
+    replay.addEventListener("click", play);
+
+    var resizeTimer = 0;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(play, 200);
+    });
+
+    document.fonts.load('400 100px "Alte Haas Grotesk"').then(play, play);
+  })();
+  </script>
+</body>
+</html>

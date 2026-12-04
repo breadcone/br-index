@@ -1,0 +1,32 @@
+<!--
+  PARKED: "designer" shape-shift intro (saved 2026-12-03)
+
+  What it does: instead of typing in, the circled word in the homepage
+  statement forms from tiny characters (. : - = + * # @). They start as
+  dust, gather into a row of small, irregular blobs in the word's own
+  space, then settle into "designer". The real word fades in and the blue
+  oval draws around it. Moving characters are blue, settled ones black.
+  Reduced-motion visitors just see the word with its oval.
+
+  Where the code lives (still in the site, switched off):
+  - js/main.js, "Shape shifter" block: window.shapeShift(), marked PARKED.
+  - js/main.js, typing intro: the `data-type-shapeshift` branch inside
+    the circle-only setup calls it.
+
+  To bring it back on the homepage, add `data-type-shapeshift` to the
+  statement in index.html, so the line reads:
+-->
+<h1 class="statement"><span data-type-in data-type-circle-only data-type-shapeshift data-circle="designer">Brian is a designer&#10;working on Mainframe&#10;modernization and AI.</span></h1>
+<!--
+  It works on any page's circled word (ceramics, orchids) the same way.
+
+  Other versions:
+  - prototypes/designer-shapeshift/ is the big standalone test page with
+    the longer sequence: dust, long blob, cubist planes, small blobs, word.
+  - The homepage briefly used that longer sequence too. To get it back,
+    copy the long-blob and cubist `sample(...)` shapes from the prototype
+    into the `shapes` list in js/main.js, before the small blobs.
+
+  Tuning (top of the Shape shifter block): MOVE, HOLD, SWEEP, SCRAMBLE,
+  FADE timings; `cell` sets the character size (fontSize / 11).
+-->

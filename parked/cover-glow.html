@@ -1,0 +1,173 @@
+<!--
+  PARKED: the ambient glow animations on the three homepage card covers
+  (AI Framework, Cloud Pak System, Watson AIOps), saved on 2026-12-03 when
+  the covers went back to static stills. This file is not a page and is
+  never published (scripts/build.sh skips the parked/ folder).
+
+  What it does: each cover gets a second (and an "echo") copy of its still
+  laid on top, filtered so only the highlights glow, screened over the still.
+    - AI Framework: uses images/projects/ai-framework/01-hero-glow.webp (only
+      the blue beams; the white/gray hardware cut to black) and simply
+      breathes, every 3.2s, peaking at half brightness (--glow-max: 0.5).
+    - Cloud Pak System: a soft spot of light leaves the pinch and travels
+      up and down the beam line at once, spreading and fading
+      (--glow-max: 0.55).
+    - Watson AIOps: a soft spot leaves the diamond's point and travels along
+      its lit lower edge.
+    CPS and AIOps: a new pulse starts when the last is 70% done (the echo
+    copy runs half a cycle behind). All glows fade out with the still when
+    the card is hovered (they are .card-cover__art), and hold still for
+    reduced-motion users.
+
+  To bring it back:
+  1. In index.html, inside each <div class="card-cover ...">, paste that
+     cover's two glow <img> lines (below) right after its still <img>.
+  2. Paste the CSS below back into css/styles.css, right after the
+     "@media (prefers-reduced-motion: reduce) { .card-cover__art ... }"
+     block in the "Homepage card covers" section.
+  01-hero-glow.webp is still in images/projects/ai-framework/.
+-->
+
+<!-- index.html: glow images (two per cover) -->
+<img class="card-cover__art card-cover__glow" src="images/projects/ai-framework/01-hero-glow.webp" width="1200" height="800" loading="lazy" alt="" aria-hidden="true">
+<img class="card-cover__art card-cover__glow card-cover__glow--echo" src="images/projects/ai-framework/01-hero-glow.webp" width="1200" height="800" loading="lazy" alt="" aria-hidden="true">
+<img class="card-cover__art card-cover__glow" src="images/projects/cloud-pak-system/home-background.webp" width="3960" height="2346" loading="lazy" alt="" aria-hidden="true">
+<img class="card-cover__art card-cover__glow card-cover__glow--echo" src="images/projects/cloud-pak-system/home-background.webp" width="3960" height="2346" loading="lazy" alt="" aria-hidden="true">
+<img class="card-cover__art card-cover__glow" src="images/projects/watson-aiops/cover.webp" width="2400" height="1600" loading="lazy" alt="" aria-hidden="true">
+<img class="card-cover__art card-cover__glow card-cover__glow--echo" src="images/projects/watson-aiops/cover.webp" width="2400" height="1600" loading="lazy" alt="" aria-hidden="true">
+
+<style>
+/* Glow: a second copy of each cover still laid on top, filtered so only
+   its highlights survive (darks and shadows are crushed to black, which
+   disappears when screened over the still). The glow follows light logic:
+   it starts at the point the cover's light comes from, blooms there, then
+   travels out along the beam, spreading wider and fading as it goes, and
+   begins again from the source. Being a .card-cover__art, it is placed
+   exactly like the still (the CPS mirror included) and fades out with it
+   when the live prototype shows.
+   Per cover (measured on the image itself, before any mirroring):
+   --glow-x0/--glow-y0 = the light's source, --glow-x1/--glow-y1 = where it
+   travels to, --glow-boost/--glow-crush = how bright the highlights get and
+   how hard the darks are cut. */
+@property --gx { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --gy { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --gr { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+@property --glow-pulse { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+/* Each pulse plays in the first 70% of its cycle (cycles are 1/0.7 of
+   --glow-dur long) and rests for the rest; with the echo copy offset by
+   half a cycle, a new pulse starts when the last one is 70% done. */
+@keyframes glow-emit {
+  0%    { --gx: var(--glow-x0); --gy: var(--glow-y0); --gr: 12%; --glow-pulse: 0; }
+  12.6% { --glow-pulse: 1; }
+  59.5% { --gx: var(--glow-x1); --gy: var(--glow-y1); --gr: 48%; --glow-pulse: 0; }
+  100%  { --gx: var(--glow-x1); --gy: var(--glow-y1); --gr: 48%; --glow-pulse: 0; }
+}
+
+.card-cover__glow {
+  mix-blend-mode: screen;
+  filter: blur(8px) brightness(var(--glow-boost, 1.3)) contrast(var(--glow-crush, 2.4)) saturate(1.4);
+  -webkit-mask-image: radial-gradient(ellipse var(--gr) var(--gr) at var(--gx) var(--gy), #000 10%, transparent);
+  mask-image: radial-gradient(ellipse var(--gr) var(--gr) at var(--gx) var(--gy), #000 10%, transparent);
+  /* --glow-max caps how bright a cover's glow gets at its peak */
+  opacity: calc(var(--glow-pulse) * var(--glow-max, 1));
+  animation: glow-emit calc(var(--glow-dur, 4s) / .7) cubic-bezier(.3, 0, .4, 1) infinite;
+  /* keeps Chrome from dropping the hand cursor on the card link while this loops */
+  will-change: opacity, transform;
+}
+
+/* AI Framework: the glow copy is a light-only version of the still
+   (01-hero-glow.webp: just the blue beams, the white and gray planes cut
+   to black), so the glow can never touch the hardware. Here it simply
+   breathes: the blue light swells and settles, all at once. One copy is
+   enough (the echo is hidden), so the breath stays clean. */
+@keyframes glow-breathe {
+  0%, 100% { --glow-pulse: 0.1; }
+  50%      { --glow-pulse: 1; }
+}
+
+.card-cover--aif {
+  --glow-dur: 3.2s;
+  --glow-max: 0.5;
+}
+
+.card-cover--aif .card-cover__glow {
+  filter: blur(14px) brightness(1.6) saturate(1.15);
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: glow-breathe var(--glow-dur) ease-in-out infinite;
+}
+
+.card-cover--aif .card-cover__glow--echo {
+  display: none;
+}
+
+/* Cloud Pak System: from the pinch out along the beam line, both ways at
+   once (a second spot travels the opposite way, to --glow-x2/--glow-y2) */
+.card-cover--cps {
+  --glow-dur: 4s;
+  --glow-max: 0.55;
+  --glow-x0: 39%; --glow-y0: 51%;
+  --glow-x1: 72%; --glow-y1: 92%;
+  --glow-x2: 6%;  --glow-y2: 10%;
+  --glow-boost: 1.8;
+  --glow-crush: 2.2;
+}
+
+@property --gx2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --gy2 { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+
+@keyframes glow-emit-both {
+  0%   { --gx: var(--glow-x0); --gy: var(--glow-y0); --gx2: var(--glow-x0); --gy2: var(--glow-y0); --gr: 12%; --glow-pulse: 0; }
+  12.6% { --glow-pulse: 1; }
+  59.5% { --gx: var(--glow-x1); --gy: var(--glow-y1); --gx2: var(--glow-x2); --gy2: var(--glow-y2); --gr: 44%; --glow-pulse: 0; }
+  100% { --gx: var(--glow-x1); --gy: var(--glow-y1); --gx2: var(--glow-x2); --gy2: var(--glow-y2); --gr: 44%; --glow-pulse: 0; }
+}
+
+.card-cover--cps .card-cover__glow {
+  -webkit-mask-image:
+    radial-gradient(ellipse var(--gr) var(--gr) at var(--gx) var(--gy), #000 10%, transparent),
+    radial-gradient(ellipse var(--gr) var(--gr) at var(--gx2) var(--gy2), #000 10%, transparent);
+  mask-image:
+    radial-gradient(ellipse var(--gr) var(--gr) at var(--gx) var(--gy), #000 10%, transparent),
+    radial-gradient(ellipse var(--gr) var(--gr) at var(--gx2) var(--gy2), #000 10%, transparent);
+  animation: glow-emit-both calc(var(--glow-dur, 4s) / .7) cubic-bezier(.3, 0, .4, 1) infinite;
+}
+
+/* Watson AIOps: from the diamond's point along its lit lower edge */
+.card-cover--aiops {
+  --glow-dur: 4s;
+  --glow-x0: 6%;  --glow-y0: 50%;
+  --glow-x1: 38%; --glow-y1: 92%;
+  --glow-boost: 1.2;
+  --glow-crush: 2.4;
+}
+
+/* Echo: a second copy of each glow, half a cycle behind, so a new pulse
+   starts when the last one is 70% done. */
+.card-cover .card-cover__glow--echo {
+  animation-delay: calc(var(--glow-dur, 4s) / -1.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-cover__glow {
+    animation: none;
+    --gx: var(--glow-x0);
+    --gy: var(--glow-y0);
+    --gr: 30%;
+    --glow-pulse: 0.6;
+  }
+  .card-cover--aif .card-cover__glow {
+    animation: none;
+    --glow-pulse: 0.5;
+  }
+  .card-cover--cps .card-cover__glow {
+    animation: none;
+    --gx2: var(--glow-x0);
+    --gy2: var(--glow-y0);
+  }
+  .card-cover .card-cover__glow--echo {
+    display: none;
+  }
+}
+</style>

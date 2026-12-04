@@ -46,6 +46,24 @@
         "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-lm52H0/4032f95a-a2e7-48a4-acb7-e3c5118714ab/scratchpad/site && exec python3 -m http.server 8128"
       ],
       "port": 8128
+    },
+    {
+      "name": "aiops-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/-Users-brianle--claude-spares-spare-tvU1iQ/53c68ef9-1666-4162-a0de-1612f56904a7/scratchpad/site && exec python3 -m http.server 8129"
+      ],
+      "port": 8129
+    },
+    {
+      "name": "shapeshift-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/769278540449/scratchpad/site && exec python3 -m http.server 8131"
+      ],
+      "port": 8131
     }
   ]
 }

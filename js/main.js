@@ -152,7 +152,7 @@ function pagePath(path) {
       var name = m.title.replace(/^\//, "");
       return { text: m.title, html: '<span class="index-cell__slash">/</span><span class="site-section">' + name + "</span>", href: m.home };
     });
-    return group("Also filed under", items, true).replace('class="index-sec index-sec--compact"', 'class="index-sec index-sec--compact index-sec--related"');
+    return group("Related entries", items, true).replace('class="index-sec index-sec--compact"', 'class="index-sec index-sec--compact index-sec--related"');
   }
   function buildPanel(menu, withTitle) {
     menu = menu || INDEX;
@@ -819,6 +819,227 @@ function orbFlash(orb, delay) {
 })();
 
 /* ---------------------------------------------------------
+   Shape shifter
+   window.shapeShift(target, reveal, done) lays a canvas over `target` (a
+   word on the page). Tiny characters (. : - = + * # @) gather from dust
+   into a row of small, irregular blobs in the word's own space, and
+   then into the word itself. Then reveal()
+   shows the real word as the canvas fades out, and done() runs.
+   Prototype: prototypes/designer-shapeshift/
+   PARKED (2026-12-03): switched off on the homepage, which is back to
+   typing. Kept here so it can return; see parked/designer-shapeshift.html.
+   --------------------------------------------------------- */
+(function () {
+  var GLYPHS = [".", ":", "-", "=", "+", "*", "#", "@"]; // light to dense
+  var MOVE = 420;     // one shape-to-shape move (ms)
+  var HOLD = 100;     // rest on each shape (ms)
+  var SWEEP = 180;    // left-to-right stagger (ms)
+  var SCRAMBLE = 55;  // how often a moving character changes (ms)
+  var FADE = 200;     // canvas hands over to the real word (ms)
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  // A smooth, lumpy closed shape around an ellipse
+  function blobPath(g, cx, cy, rx, ry, lumps, wobble) {
+    var pts = [];
+    for (var i = 0; i < lumps; i++) {
+      var a = (i / lumps) * Math.PI * 2 + rand(-0.2, 0.2);
+      var k = rand(1 - wobble, 1 + wobble * 0.4);
+      pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+    }
+    var mid = function (p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+    var start = mid(pts[lumps - 1], pts[0]);
+    g.beginPath();
+    g.moveTo(start[0], start[1]);
+    for (i = 0; i < lumps; i++) {
+      var m = mid(pts[i], pts[(i + 1) % lumps]);
+      g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+    }
+    g.closePath();
+    g.fill();
+  }
+
+  window.shapeShift = function (target, reveal, done) {
+    var style = getComputedStyle(target);
+    var fontSize = parseFloat(style.fontSize);
+    var lineHeight = parseFloat(style.lineHeight) || fontSize * 1.15;
+    var text = target.textContent;
+    var rect = target.getBoundingClientRect();
+
+    // Cell size: small enough that the word still reads in characters
+    var cell = Math.max(2.5, fontSize / 11);
+
+    // The canvas covers the word plus room around it for the dust and blobs
+    var padX = rect.height * 0.6, padY = rect.height * 0.5;
+    var W = rect.width + padX * 2, H = rect.height + padY * 2;
+    var cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+
+    var canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.cssText = "position:absolute;pointer-events:none;z-index:5;" +
+      "left:" + (rect.left + window.scrollX - padX) + "px;top:" + (rect.top + window.scrollY - padY) + "px;" +
+      "width:" + W + "px;height:" + H + "px;transition:opacity " + FADE + "ms ease";
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // The word's ink box, in cells
+    var f = fontSize / cell;
+    var fontCss = style.fontStyle + " " + style.fontWeight + " " + f + "px " + style.fontFamily;
+    var spacing = parseFloat(style.letterSpacing) || 0;
+    var probe = document.createElement("canvas").getContext("2d");
+    probe.font = fontCss;
+    if ("letterSpacing" in probe) probe.letterSpacing = (spacing / cell) + "px";
+    var mt = probe.measureText(text);
+    var left = padX / cell;
+    // The word is an inline-block one line tall: the font's box sits
+    // centered in the line height, with the baseline under its ascent.
+    var baseline = (padY + (lineHeight - (mt.fontBoundingBoxAscent + mt.fontBoundingBoxDescent) * cell) / 2) / cell + mt.fontBoundingBoxAscent;
+    var ink = {
+      x: left - mt.actualBoundingBoxLeft,
+      y: baseline - mt.actualBoundingBoxAscent,
+      w: mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight,
+      h: mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent
+    };
+    var midY = ink.y + ink.h * 0.55;
+
+    // Draw a shape on a tiny canvas (one pixel per cell) and list its cells
+    function sample(draw) {
+      var c = document.createElement("canvas");
+      c.width = cols;
+      c.height = rows;
+      var g = c.getContext("2d", { willReadFrequently: true });
+      g.fillStyle = "#fff";
+      g.strokeStyle = "#fff";
+      draw(g);
+      var data = g.getImageData(0, 0, cols, rows).data;
+      var out = [];
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var a = data[(y * cols + x) * 4 + 3] / 255;
+          if (a > 0.12) out.push({ x: x, y: y, cov: a, ang: Math.atan2(y + 0.5 - rows / 2, x + 0.5 - cols / 2) });
+        }
+      }
+      // By angle around the center, so neighbors stay neighbors between shapes
+      out.sort(function (a, b) { return a.ang - b.ang; });
+      return out;
+    }
+
+    var shapes = [
+      // A row of small, irregular blobs roughly where the letters fall:
+      // uneven sizes and gaps, some bobbing high or low, a few tiny bits.
+      sample(function (g) {
+        var x = ink.x + rand(0, ink.w * 0.04);
+        while (x < ink.x + ink.w * 0.94) {
+          var w = ink.w * rand(0.1, 0.22);
+          var h = ink.h * rand(0.3, 0.6);
+          blobPath(g, x + w / 2, midY + rand(-ink.h * 0.22, ink.h * 0.22), w / 2, h, (5 + Math.random() * 4) | 0, 0.55);
+          if (Math.random() < 0.4) {
+            // a small satellite next to it
+            blobPath(g, x + w * rand(0.3, 1.1), midY + rand(-ink.h * 0.45, ink.h * 0.45), w * rand(0.18, 0.32), ink.h * rand(0.12, 0.22), 6, 0.5);
+          }
+          x += w * rand(0.7, 1.25);
+        }
+      }),
+      // The word itself, where the real text sits
+      sample(function (g) {
+        g.font = fontCss;
+        if ("letterSpacing" in g) g.letterSpacing = (spacing / cell) + "px";
+        g.textBaseline = "alphabetic";
+        g.fillText(text, left, baseline);
+      })
+    ];
+
+    // Characters start as dust around the word's space
+    var n = 0;
+    shapes.forEach(function (s) { n = Math.max(n, s.length); });
+    var particles = [];
+    for (var i = 0; i < n; i++) {
+      var x = ink.x - ink.w * 0.08 + Math.random() * ink.w * 1.16;
+      var y = ink.y - ink.h * 0.25 + Math.random() * ink.h * 1.5;
+      particles.push({ x: x, y: y, fromX: x, fromY: y, toX: x, toY: y, cov: 0.1, glyph: ".",
+        delay: 0, nextScramble: 0, moving: false, ang: Math.atan2(y - rows / 2, x - cols / 2) });
+    }
+    particles.sort(function (a, b) { return a.ang - b.ang; });
+
+    function aimAt(shape) {
+      var m = shape.length;
+      particles.forEach(function (p, i) {
+        var t = shape[Math.floor(i * m / n)];
+        p.fromX = p.x; p.fromY = p.y;
+        p.toX = t.x; p.toY = t.y;
+        p.cov = t.cov * rand(0.6, 1);
+        p.delay = (t.x / cols) * SWEEP + Math.random() * 90;
+      });
+    }
+
+    var rootStyle = getComputedStyle(document.documentElement);
+    var colorStill = rootStyle.getPropertyValue("--color-text").trim() || "#000";
+    var colorMoving = rootStyle.getPropertyValue("--color-hover").trim() || "#0d63ff";
+    ctx.font = (cell * 1.25) + "px " + style.fontFamily;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    function draw(now, stepStart) {
+      ctx.clearRect(0, 0, W, H);
+      var still = true;
+      particles.forEach(function (p) {
+        var t = Math.max(0, Math.min(1, (now - stepStart - p.delay) / MOVE));
+        var e = ease(t);
+        p.x = p.fromX + (p.toX - p.fromX) * e;
+        p.y = p.fromY + (p.toY - p.fromY) * e;
+        p.moving = t < 1;
+        if (p.moving) {
+          still = false;
+          if (now > p.nextScramble) {
+            p.glyph = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+            p.nextScramble = now + SCRAMBLE * rand(0.6, 1.4);
+          }
+        } else {
+          p.glyph = GLYPHS[Math.min(GLYPHS.length - 1, Math.floor(p.cov * GLYPHS.length))];
+        }
+      });
+      // Settled characters in the text color, moving ones in blue
+      [false, true].forEach(function (moving) {
+        ctx.fillStyle = moving ? colorMoving : colorStill;
+        particles.forEach(function (p) {
+          if (p.moving === moving) ctx.fillText(p.glyph, (p.x + 0.5) * cell, (p.y + 0.5) * cell);
+        });
+      });
+      return still;
+    }
+
+    var step = 0, restUntil = 0;
+    var stepStart = performance.now() + 80;
+    aimAt(shapes[0]);
+
+    function tick(now) {
+      if (draw(now, stepStart)) {
+        if (!restUntil) restUntil = now + (step === shapes.length - 1 ? 120 : HOLD);
+        if (now >= restUntil) {
+          restUntil = 0;
+          step++;
+          if (step >= shapes.length) {
+            reveal();
+            canvas.style.opacity = "0";
+            setTimeout(function () { canvas.remove(); done(); }, FADE);
+            return;
+          }
+          aimAt(shapes[step]);
+          stepStart = now;
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  };
+})();
+
+/* ---------------------------------------------------------
    Typing intro + intro carousel
    The element with `data-type-in` types itself into place on page load,
    letter by letter, with a thin blue caret leading the way.
@@ -850,6 +1071,159 @@ function orbFlash(orb, delay) {
   }
   var run = 0; // increases each time typing restarts, so an older run stops
 
+  // Hover tooltip: `data-tip` names a phrase in the page's own line and
+  // `data-tip-text` is what the small serif box under it says
+  var tipPhrase = el.getAttribute("data-tip");
+  var tipText = el.getAttribute("data-tip-text");
+  var tipBox = null;
+  var tipTimer = null;
+  function tipRange(text) {
+    if (!tipPhrase || !tipText || text !== pageText) return null;
+    // Line breaks count as spaces, so a phrase can run across two lines
+    var k = text.replace(/\s/g, " ").toLowerCase().indexOf(tipPhrase.toLowerCase());
+    return k < 0 ? null : [k, k + tipPhrase.length];
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (tipBox) tipBox.classList.remove("is-open");
+  }
+  // Where the pointer last was, so the box opens (and follows) at the mouse
+  var tipX = 0;
+  var tipY = 0;
+  function placeTip() {
+    // Just below and to the right of the pointer, kept inside the window;
+    // flips above the pointer when there's no room below
+    var margin = 16;
+    // Measure at the left edge, so its old spot can't squeeze its width
+    tipBox.style.left = "0px";
+    var w = tipBox.offsetWidth;
+    var h = tipBox.offsetHeight;
+    var left = Math.min(tipX + 14, window.innerWidth - w - margin);
+    var top = tipY + 22;
+    if (top + h > window.innerHeight - margin) top = tipY - h - 14;
+    tipBox.style.left = Math.max(margin, left) + "px";
+    tipBox.style.top = Math.max(margin, top) + "px";
+  }
+  function showTip() {
+    loadWiki();
+    placeTip();
+    tipBox.classList.add("is-open");
+  }
+
+  // `data-tip-wiki` names a Wikipedia article: on the first hover the box
+  // swaps its own text for a small live preview of that article (title,
+  // lead photo, opening paragraph), fetched from Wikipedia's public summary
+  // feed. Nothing loads until someone hovers. If Wikipedia can't be reached,
+  // the box keeps the text written in data-tip-text.
+  var wikiState = "idle";
+  function loadWiki() {
+    var page = el.getAttribute("data-tip-wiki");
+    if (!page || wikiState !== "idle" || !window.fetch) return;
+    wikiState = "loading";
+    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(page))
+      .then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data.extract) throw new Error("empty");
+        var wrap = document.createElement("div");
+        wrap.className = "wiki-peek";
+
+        var title = document.createElement("p");
+        title.className = "wiki-peek__title";
+        title.textContent = data.title;
+
+        var source = document.createElement("p");
+        source.className = "wiki-peek__source";
+        source.textContent = "From Wikipedia, the free encyclopedia";
+
+        var body = document.createElement("div");
+        body.className = "wiki-peek__body";
+        if (data.thumbnail && data.thumbnail.source) {
+          var img = document.createElement("img");
+          img.className = "wiki-peek__img";
+          img.src = data.thumbnail.source;
+          img.alt = "";
+          img.width = data.thumbnail.width;
+          img.height = data.thumbnail.height;
+          // Re-fit the box once the photo has its size
+          img.addEventListener("load", function () {
+            if (tipBox.classList.contains("is-open")) placeTip();
+          });
+          body.appendChild(img);
+        }
+        var text = document.createElement("p");
+        text.className = "wiki-peek__text";
+        text.textContent = data.extract;
+        body.appendChild(text);
+
+        wrap.append(title, source, body);
+        tipBox.textContent = "";
+        tipBox.appendChild(wrap);
+        tipBox.classList.add("tooltip--wiki");
+        wikiState = "done";
+        if (tipBox.classList.contains("is-open")) placeTip();
+      })
+      .catch(function () {
+        wikiState = "failed"; // keep the written text
+      });
+  }
+  function makeTip() {
+    var span = document.createElement("span");
+    span.className = "intro-tip";
+    if (!tipBox) {
+      tipBox = document.createElement("div");
+      tipBox.className = "tooltip";
+      tipBox.id = "intro-tip";
+      tipBox.setAttribute("role", "tooltip");
+      // `data-tip-title` is an optional sans-serif headline above the text
+      var title = el.getAttribute("data-tip-title");
+      if (title) {
+        var head = document.createElement("span");
+        head.className = "tooltip__title";
+        head.textContent = title;
+        tipBox.append(head, " ");
+      }
+      tipBox.append(tipText);
+      document.body.appendChild(tipBox);
+      // Screen readers hear it as the heading's description
+      heading.setAttribute("aria-describedby", "intro-tip");
+      window.addEventListener("scroll", hideTip, { passive: true });
+      window.addEventListener("resize", hideTip);
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") hideTip();
+      });
+      // On touch screens, tapping anywhere else closes it
+      document.addEventListener("pointerdown", function (event) {
+        if (event.pointerType !== "mouse" && !event.target.closest(".intro-tip")) hideTip();
+      });
+    }
+    span.addEventListener("mouseenter", function (event) {
+      tipX = event.clientX;
+      tipY = event.clientY;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(showTip, 150);
+    });
+    span.addEventListener("mousemove", function (event) {
+      tipX = event.clientX;
+      tipY = event.clientY;
+      if (tipBox.classList.contains("is-open")) placeTip();
+    });
+    span.addEventListener("mouseleave", function () {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(hideTip, 150);
+    });
+    span.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse") return;
+      tipX = event.clientX;
+      tipY = event.clientY;
+      if (tipBox.classList.contains("is-open")) hideTip();
+      else showTip();
+    });
+    return span;
+  }
+
   function typeIn(text, startDelay, speed) {
     speed = speed || 1; // lower is faster
     var thisRun = ++run;
@@ -857,18 +1231,34 @@ function orbFlash(orb, delay) {
 
     var range = markRange(text);
     var mark = null;
+    var trange = tipRange(text);
+    var tip = null;
+    hideTip();
 
     if (reduceMotion) {
+      // Whole line at once, keeping the circled phrase, the tooltip phrase
+      // and the typed line breaks
       el.textContent = "";
-      if (range) {
-        mark = document.createElement("span");
-        mark.className = "intro-mark";
-        mark.textContent = text.slice(range[0], range[1]);
-        el.append(text.slice(0, range[0]), mark, text.slice(range[1]));
-        drawCircle(mark);
-      } else {
-        el.textContent = text;
-      }
+      Array.from(text).forEach(function (ch, idx) {
+        if (range && idx === range[0]) {
+          mark = document.createElement("span");
+          mark.className = "intro-mark";
+          el.appendChild(mark);
+        }
+        if (trange && idx === trange[0]) {
+          tip = makeTip();
+          el.appendChild(tip);
+        }
+        var parent = range && idx >= range[0] && idx < range[1] ? mark
+          : trange && idx >= trange[0] && idx < trange[1] ? tip : el;
+        if (ch === "\n") {
+          parent.append(" ");
+          parent.appendChild(document.createElement("br"));
+        } else {
+          parent.append(ch);
+        }
+      });
+      drawCircle(mark);
       el.classList.add("is-ready");
       return;
     }
@@ -891,7 +1281,12 @@ function orbFlash(orb, delay) {
         mark.className = "intro-mark";
         wrap.appendChild(mark);
       }
-      (range && idx >= range[0] && idx < range[1] ? mark : wrap).appendChild(span);
+      if (trange && idx === trange[0]) {
+        tip = makeTip();
+        wrap.appendChild(tip);
+      }
+      (range && idx >= range[0] && idx < range[1] ? mark
+        : trange && idx >= trange[0] && idx < trange[1] ? tip : wrap).appendChild(span);
       return span;
     });
 
@@ -912,6 +1307,22 @@ function orbFlash(orb, delay) {
       i = range[0];
       end = range[1];
       speed *= 1.3; // a touch slower, since only a word or two types in
+
+      // With `data-type-shapeshift`, the phrase doesn't type: tiny characters
+      // shift through blobs and cubist shapes, then settle into it.
+      if (el.hasAttribute("data-type-shapeshift") && window.shapeShift) {
+        var phraseChars = chars.slice(range[0], range[1]);
+        setTimeout(function () {
+          if (thisRun !== run) return;
+          window.shapeShift(mark, function () {
+            phraseChars.forEach(function (c) { c.classList.add("is-shown"); });
+          }, function () {
+            if (thisRun === run) drawCircle(mark);
+          });
+        }, startDelay);
+        return;
+      }
+
       if (i > 0) chars[i - 1].classList.add("is-caret");
     }
 

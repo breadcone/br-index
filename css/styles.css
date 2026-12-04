@@ -659,14 +659,14 @@ a:focus-visible > [data-oval] .oval path,
 /* Homepage cards: the title is a little larger (the largest that keeps the
    longest title on one line). Same gap under its label as the right side. */
 .card:has(.card__objective) .work-card__title {
-  font-size: calc(var(--text-card-title) * 0.76); /* same size as the ceramics card titles on phones */
+  font-size: calc(var(--text-card-title) * 0.82);
   margin-top: 2px; /* the description's taller lines add ~2px above its letters; match it */
 }
 
 @media (min-width: 801px) {
-  /* on desktop: between the ceramics card size (0.66) and the old size (0.85) */
+  /* on desktop: a hair under the old size (0.85) */
   .card:has(.card__objective) .work-card__title {
-    font-size: calc(var(--text-card-title) * 0.75);
+    font-size: calc(var(--text-card-title) * 0.82);
   }
 }
 
@@ -1245,6 +1245,115 @@ a.work-squares__item:focus-visible {
   --oval-bottom: 0.08em;
 }
 
+/* Hover tooltip on a phrase in the intro (data-tip, see js/main.js).
+   A dotted underline hints there's more to read. */
+.intro-tip {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 9; /* above the page, below the top bar and menus */
+  max-width: min(19em, calc(100vw - 32px));
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.5);
+  background: var(--color-box);
+  border: var(--line);
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  font-variation-settings: var(--serif-axes);
+  font-style: italic;
+  font-weight: var(--weight-serif-light);
+  font-size: var(--text-serif);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-serif);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms ease, visibility 0s linear 150ms;
+}
+
+/* Headline in the tooltip: small bold sans, on its own line */
+.tooltip__title {
+  display: block;
+  margin-bottom: calc(var(--u) * 0.6);
+  font-family: var(--font-sans);
+  font-variation-settings: normal;
+  font-style: normal;
+  font-weight: var(--weight-bold);
+  font-size: calc(var(--u) * 1.15);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+/* Live Wikipedia preview (data-tip-wiki): a condensed take on the article
+   page itself, with Wikipedia's own serif title, thin gray rule, sans body
+   and framed lead photo, inside the site's usual white box. */
+.tooltip--wiki {
+  width: min(27em, calc(100vw - 32px));
+  max-width: none;
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6);
+  font-family: var(--font-sans);
+  font-variation-settings: normal;
+  font-style: normal;
+  font-weight: var(--weight-regular);
+  font-size: var(--text-small);
+  letter-spacing: 0;
+}
+
+.wiki-peek__title {
+  margin: 0;
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid #a2a9b1;
+  font-family: "Linux Libertine", "Georgia", "Times", serif;
+  font-size: 1.75em;
+  line-height: 1.25;
+}
+
+.wiki-peek__source {
+  margin: 0.55em 0 0.7em;
+  font-size: 0.8em;
+}
+
+.wiki-peek__body {
+  display: flow-root;
+}
+
+.wiki-peek__img {
+  float: right;
+  width: 34%;
+  height: auto;
+  margin: 0.15em 0 0.3em 0.9em;
+  padding: 3px;
+  border: 1px solid #c8ccd1;
+  background: #f8f9fa;
+}
+
+.wiki-peek__text {
+  margin: 0;
+  font-size: 0.9em;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+  overflow: hidden;
+}
+
+.tooltip.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip,
+  .tooltip.is-open {
+    transition: none;
+  }
+}
+
 /* This oval keeps its original width: no extra side room */
 .intro-mark .oval {
   --oval-extra-x: 0px;
@@ -1289,8 +1398,12 @@ a.work-squares__item:focus-visible {
   text-wrap: balance;
 }
 
-.home--design .statement br {
-  display: none;
+/* The design intro breaks its lines exactly where they're typed in
+   index.html, instead of wrapping to a set width. */
+.home--design .statement {
+  --statement-line-width: 13.8;
+  max-width: none;
+  line-height: 1.25; /* a little more open than the other big type (1.15) */
 }
 
 /* Fit each intro's three lines to the available width on phones. */
@@ -5512,7 +5625,7 @@ html:not(.js) .view-toggle {
 }
 
 .about__cell .label {
-  margin-bottom: calc(var(--u) * 0.2);
+  margin-bottom: calc(var(--u) * 0.8);
   line-height: 1.2;
 }
 
@@ -5597,6 +5710,12 @@ html:not(.js) .view-toggle {
   position: absolute;
   inset: 0;
   transition: opacity 250ms ease;
+}
+
+/* Trying the plain photo: dots hidden for now (delete this rule to bring
+   them back) */
+.about__text .about__photo .about__photo-dots {
+  display: none;
 }
 
 /* Hover straightens it and the dots fade to the photo; both go back when
