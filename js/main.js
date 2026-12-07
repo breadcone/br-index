@@ -278,6 +278,7 @@ function pagePath(path) {
   // before the hover-oval script runs. Stacks to one column on phones.
   var aboutDialog = document.createElement("dialog");
   aboutDialog.className = "about";
+  aboutDialog.tabIndex = -1; // can hold focus itself when it opens (see openAbout)
   aboutDialog.setAttribute("aria-label", "About Brian Lê");
   aboutDialog.innerHTML =
     '<button type="button" class="about__close" aria-label="Close about"><img class="icon" src="' + url("images/icons/close.svg") + '" alt=""></button>' +
@@ -346,13 +347,20 @@ function pagePath(path) {
   aboutDialog.addEventListener("cancel", function (e) { e.preventDefault(); closeAbout(); });
   var aboutReturnFocus = trigger;
   aboutDialog.addEventListener("close", function () { aboutReturnFocus.focus(); });
+  function openAbout(returnFocus) {
+    aboutReturnFocus = returnFocus || trigger;
+    setOpen(false);
+    aboutDialog.showModal();
+    // Start with focus on the popup itself, so nothing inside (like
+    // Resume.pdf, its first link) is picked out until Tab is pressed
+    aboutDialog.focus();
+    orbFlash(aboutDialog.querySelector(".orb-photo"), 150);
+  }
+  window.openAbout = openAbout; // also used by the homepage orb while it glows in the center
   document.querySelectorAll("[data-about]").forEach(function (aboutLink) {
     aboutLink.addEventListener("click", function (e) {
       e.preventDefault();
-      aboutReturnFocus = overlay.contains(aboutLink) ? trigger : aboutLink;
-      setOpen(false);
-      aboutDialog.showModal();
-      orbFlash(aboutDialog.querySelector(".orb-photo"), 150);
+      openAbout(overlay.contains(aboutLink) ? trigger : aboutLink);
     });
   });
 
@@ -708,7 +716,9 @@ function pagePath(path) {
 
 /* ---------------------------------------------------------
    Orb flash: the orb's highlight flashes bright and slightly pink, then
-   settles back (css: .is-flashing). Used on the homepages' load and when About opens.
+   settles back (css: .is-flashing). Used on the homepages' load and when
+   About opens. (Holding the light in the middle with the mouse uses the
+   same glow, held: .is-lit, in the orb photo highlight below.)
    Starting it again restarts it. Never for reduced motion.
    --------------------------------------------------------- */
 function orbFlash(orb, delay) {
@@ -749,23 +759,81 @@ function orbFlash(orb, delay) {
   var main = document.querySelector("body > main");
   var orb = main && main.querySelector(".orb-photo");
   var withOrb = false;
+  var watchOrb = null;
   if (orb) {
-    var o = orb.getBoundingClientRect(), m = main.getBoundingClientRect();
-    if (o.width && o.height && o.top < window.innerHeight && o.bottom > 0) {
-      withOrb = true;
+    // The window is cut to the photo itself (not its wrapper, which the row
+    // can stretch), and re-cut whenever the photo moves or resizes while
+    // the page is loading, e.g. when the web fonts arrive, the links get
+    // wider and the orb shrinks. Otherwise the window stays at the old spot
+    // and shows a white strip above the orb.
+    var photo = orb.querySelector("img") || orb;
+    var cut = function () {
+      var o = photo.getBoundingClientRect(), m = main.getBoundingClientRect();
       main.style.setProperty("--ox", (o.left - m.left) + "px");
       main.style.setProperty("--oy", (o.top - m.top) + "px");
       main.style.setProperty("--ow", o.width + "px");
       main.style.setProperty("--oh", o.height + "px");
+    };
+    var o = photo.getBoundingClientRect();
+    if (o.width && o.height && o.top < window.innerHeight && o.bottom > 0) {
+      withOrb = true;
+      cut();
+      if (window.ResizeObserver) {
+        // Watches the page's main area and the photo, so a shift from
+        // anything above the orb is caught too
+        watchOrb = new ResizeObserver(cut);
+        watchOrb.observe(photo);
+        Array.from(main.children).forEach(function (child) { watchOrb.observe(child); });
+      }
+      if (document.fonts) document.fonts.ready.then(function () { if (!finished) cut(); });
       root.classList.add("scan-orb");
       orbFlash(orb, 300); // in the orb's moment
     }
   }
+  // Dust edge: the band that reveals the page is a halftone of dots
+  // instead of a smooth fade, so the page gathers in like dust. The mask
+  // is one strip, 250vh tall like the css gradient: solid at the top,
+  // dots shrinking (with a little random jitter) through the band, then
+  // empty. It repeats across the page. Only on the design homepage for
+  // now (the ceramics and orchids homes keep the soft fade); set DUST_SCAN
+  // to true for every page, or false for none.
+  // PARKED (2026-12-04): switched off everywhere; set back to
+  // !!document.querySelector("body > main.home--design") to restore.
+  var DUST_SCAN = false;
+  if (DUST_SCAN) {
+    var cell = 8, tileW = 240, H = Math.round(window.innerHeight * 2.5);
+    var s = Math.min(2, window.devicePixelRatio || 1);
+    var mc = document.createElement("canvas");
+    mc.width = tileW * s;
+    mc.height = H * s;
+    var mx = mc.getContext("2d");
+    mx.scale(s, s);
+    mx.fillStyle = "#000";
+    var top = Math.floor(H * 0.4 / cell) * cell, band = H * 0.2;
+    mx.fillRect(0, 0, tileW, top);
+    for (var y = top; y < top + band + cell * 3; y += cell) {
+      var c = 1 - (y + cell / 2 - top) / band;
+      for (var x = 0; x < tileW; x += cell) {
+        var v = Math.max(0, Math.min(1, c + (Math.random() - 0.5) * 0.5));
+        if (v <= 0.02) continue;
+        // at full strength a dot is wider than its cell, so they merge solid
+        var r = cell * 0.75 * Math.sqrt(v);
+        mx.beginPath();
+        mx.arc(x + cell / 2, y + cell / 2, r, 0, Math.PI * 2);
+        mx.fill();
+      }
+    }
+    root.style.setProperty("--scan-mask", "url(" + mc.toDataURL() + ")");
+    root.style.setProperty("--scan-tile", tileW + "px");
+    root.classList.add("scan-dust");
+  }
+
   // Lines draw in (0-320ms), then the page bands in under them (240-660ms).
   // With the orb: the orb bands in (220-520ms), then the page (650-1050ms).
   window.scanInEnd = withOrb ? 1100 : 700;
   setTimeout(function () {
     done();
+    if (watchOrb) watchOrb.disconnect();
     if (withOrb) ["--ox", "--oy", "--ow", "--oh"].forEach(function (v) { main.style.removeProperty(v); });
   }, window.scanInEnd);
 
@@ -1230,6 +1298,135 @@ function orbFlash(orb, delay) {
 })();
 
 /* ---------------------------------------------------------
+   Dust typing
+   window.dustLetter(charSpan, landed) lays a small canvas over one typed
+   letter. Specks of dust drift in from around it and gather into the
+   letter's shape as a halftone of dots, blue while moving, black once
+   settled.
+   Then landed() shows the real letter and the dust fades away.
+   Used by the typing intro when the line has `data-type-dust`.
+   PARKED (2026-12-04): no page uses it right now; see
+   parked/designer-shapeshift.html to turn it back on.
+   --------------------------------------------------------- */
+(function () {
+  var GATHER = 380;   // how long a speck takes to reach its place (ms)
+  var SPREAD = 140;   // specks set off at slightly different times (ms)
+  var HOLD = 60;      // the dust letter rests before the real one shows (ms)
+  var FADE = 160;     // dust fades out over the real letter (ms)
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  window.dustLetter = function (span, landed) {
+    var style = getComputedStyle(span);
+    var fontSize = parseFloat(style.fontSize);
+    var ch = span.textContent;
+    var rect = span.getBoundingClientRect();
+    var cell = Math.max(2, fontSize / 12);
+    var pad = fontSize * 0.9;
+    var W = rect.width + pad * 2, H = rect.height + pad * 2;
+    var cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+
+    var canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.cssText = "position:absolute;pointer-events:none;z-index:5;" +
+      "left:" + (rect.left + window.scrollX - pad) + "px;top:" + (rect.top + window.scrollY - pad) + "px;" +
+      "width:" + W + "px;height:" + H + "px;transition:opacity " + FADE + "ms ease";
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Where the letter's ink is, one pixel per cell
+    var f = fontSize / cell;
+    var g = document.createElement("canvas");
+    g.width = cols;
+    g.height = rows;
+    var gx = g.getContext("2d", { willReadFrequently: true });
+    gx.font = style.fontStyle + " " + style.fontWeight + " " + f + "px " + style.fontFamily;
+    gx.fillStyle = "#fff";
+    gx.textBaseline = "alphabetic";
+    var m = gx.measureText(ch);
+    var asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+    // An inline letter's box is the font's height, centered on its line
+    var baseline = (pad + (rect.height - (asc + desc) * cell) / 2) / cell + asc;
+    gx.fillText(ch, pad / cell, baseline);
+    var data = gx.getImageData(0, 0, cols, rows).data;
+
+    var cx = cols / 2, cy = rows / 2, reach = pad / cell;
+    var specks = [];
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var a = data[(y * cols + x) * 4 + 3] / 255;
+        if (a < 0.15) continue;
+        // Each speck starts somewhere around the letter and drifts in
+        var ang = rand(0, Math.PI * 2), dist = reach * rand(0.5, 1.1);
+        specks.push({
+          fromX: cx + Math.cos(ang) * dist, fromY: cy + Math.sin(ang) * dist * 0.8,
+          toX: x, toY: y, cov: a * rand(0.6, 1), delay: rand(0, SPREAD), stray: false
+        });
+      }
+    }
+    // A few loose specks that drift close but never land, for a dusty edge
+    var strays = Math.round(specks.length * 0.3);
+    for (var s = 0; s < strays; s++) {
+      var a2 = rand(0, Math.PI * 2), d2 = reach * rand(0.6, 1.1);
+      var land = rand(0.35, 0.7);
+      specks.push({
+        fromX: cx + Math.cos(a2) * d2, fromY: cy + Math.sin(a2) * d2 * 0.8,
+        toX: cx + Math.cos(a2) * d2 * land, toY: cy + Math.sin(a2) * d2 * land * 0.8,
+        cov: 0.1, delay: rand(0, SPREAD), stray: true
+      });
+    }
+
+    // Colors from the page itself, so dark pages (orchids) get light dust
+    var colorStill = getComputedStyle(span.parentNode).color || "#000";
+    var colorMoving = style.getPropertyValue("--color-hover").trim() || "#0d63ff";
+    var start = performance.now(), done = false;
+    function tick(now) {
+      var t = now - start;
+      ctx.clearRect(0, 0, W, H);
+      var allIn = true;
+      [true, false].forEach(function (moving) {
+        ctx.fillStyle = moving ? colorMoving : colorStill;
+        specks.forEach(function (p) {
+          var k = Math.max(0, Math.min(1, (t - p.delay) / GATHER));
+          if (k < 1) allIn = false;
+          if ((k < 1) !== moving) return;
+          var e = easeOut(k);
+          var x = p.fromX + (p.toX - p.fromX) * e, y = p.fromY + (p.toY - p.fromY) * e;
+          // Round specks, sized like a halftone: they swell as they settle
+          var r;
+          if (p.stray) {
+            ctx.globalAlpha = 1 - k;           // strays thin out as they slow
+            r = cell * 0.18;
+          } else {
+            ctx.globalAlpha = 0.5 + 0.5 * k;
+            r = cell * 0.5 * Math.sqrt(p.cov) * (0.45 + 0.5 * k);
+          }
+          ctx.beginPath();
+          ctx.arc((x + 0.5) * cell, (y + 0.5) * cell, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.globalAlpha = 1;
+
+      if (allIn && !done && t > GATHER + SPREAD + HOLD) {
+        done = true;
+        landed();
+        canvas.style.opacity = "0";
+        setTimeout(function () { canvas.remove(); }, FADE + 30);
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  };
+})();
+
+/* ---------------------------------------------------------
    Typing intro + intro carousel
    The element with `data-type-in` types itself into place on page load,
    letter by letter, with a thin blue caret leading the way.
@@ -1392,12 +1589,36 @@ function orbFlash(orb, delay) {
       if (i > 0) chars[i - 1].classList.add("is-caret");
     }
 
+    // With `data-type-dust`, each letter the caret types forms from dust
+    // gathering into its shape, a beat behind the caret.
+    var dust = circleOnly && el.hasAttribute("data-type-dust") && window.dustLetter;
+    var forming = 0, typed = false;
+    function landedAll() {
+      if (typed && forming === 0 && thisRun === run) drawCircle(mark);
+    }
+
     function step() {
       if (thisRun !== run) return; // a newer line took over
       if (i > 0) chars[i - 1].classList.remove("is-caret");
 
       if (circleOnly && i === end) {
+        if (dust) { typed = true; landedAll(); return; }
         drawCircle(mark);
+        return;
+      }
+
+      if (dust) {
+        var c = chars[i];
+        c.classList.add("is-forming", "is-caret");
+        forming++;
+        window.dustLetter(c, function () {
+          c.classList.remove("is-forming");
+          c.classList.add("is-shown");
+          forming--;
+          landedAll();
+        });
+        i++;
+        setTimeout(step, (55 + Math.random() * 30) * speed);
         return;
       }
 
@@ -2252,6 +2473,23 @@ function orbFlash(orb, delay) {
       var k = 1 - Math.exp(-t.speed * dt);
       s.x += (t.x - s.x) * k;
       s.y += (t.y - s.y) * k;
+      // (Homepage orb only; the About popup's orb just follows the mouse.)
+      if (s.inAbout === undefined) s.inAbout = !!photo.closest(".about");
+      // When the mouse brings the light to the middle of the orb, the orb
+      // lights up with the same flash as on page load, right away, and stays
+      // lit while the mouse holds it there. It fades once the mouse moves
+      // the light away. Only when the mouse is aiming for the middle, so
+      // sweeping across it doesn't set it off. (Slightly wider to let go
+      // than to light up, so it doesn't flicker at the edge.)
+      var off = Math.abs(s.x - ORB.x) / SWING;      // 0 = middle, 1 = either end
+      var aim = Math.abs(t.x - ORB.x) / SWING;      // where the mouse is sending it
+      var lit = !s.inAbout && (s.lit
+        ? s.following && aim < 0.22 && off < 0.3
+        : s.following && aim < 0.15 && off < 0.25);
+      if (lit !== !!s.lit) {
+        s.lit = lit;
+        photo.classList.toggle("is-lit", lit);
+      }
       set(photo, s, "--hx", (s.x * 100).toFixed(2) + "%");
       set(photo, s, "--hy", (s.y * 100).toFixed(2) + "%");
       // white in the middle, turning the same pink as the highlight moves toward either side
@@ -2298,6 +2536,18 @@ function orbFlash(orb, delay) {
     });
     photos.forEach(function (photo) { io.observe(photo); });
   }
+
+  // While an orb glows in the center (.is-lit), clicking it opens the
+  // About popup. Not the orb inside the About popup itself, which never
+  // glows (see the glow below).
+  photos.forEach(function (photo) {
+    if (photo.closest(".about")) return;
+    photo.addEventListener("click", function (e) {
+      if (!photo.classList.contains("is-lit") || !window.openAbout) return;
+      e.preventDefault();
+      window.openAbout();
+    });
+  });
 
   window.addEventListener("mousemove", function (e) { mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
   document.addEventListener("mouseleave", function () { mouse = null; });

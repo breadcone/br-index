@@ -27,6 +27,17 @@
     copy the long-blob and cubist `sample(...)` shapes from the prototype
     into the `shapes` list in js/main.js, before the small blobs.
 
+  Dust typing + dust page fade (parked 2026-12-04):
+  - Dust typing: each letter of the circled word forms from dust gathering
+    behind the caret. Add `data-type-dust` (instead of
+    data-type-shapeshift) to the statement on index.html, ceramics.html
+    and/or orchids.html. Code: "Dust typing" block in js/main.js
+    (window.dustLetter), plus .type-char.is-forming in css/styles.css.
+  - Dust page fade: the page scan-in reveals through a band of halftone
+    dots. In js/main.js (Page scan-in) set DUST_SCAN back to
+    !!document.querySelector("body > main.home--design") for the design
+    home only, or true for every page. CSS: html.scan-dust rules.
+
   Tuning (top of the Shape shifter block): MOVE, HOLD, SWEEP, SCRAMBLE,
   FADE timings; `cell` sets the character size (fontSize / 11).
 -->

@@ -168,6 +168,12 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Links with the blue oval already show focus with the oval, so they get
+   no focus box as well (that drew a box and an oval at once) */
+a[data-oval]:focus-visible {
+  outline: none;
+}
+
 strong,
 b {
   font-weight: var(--weight-bold);
@@ -1230,6 +1236,13 @@ a.work-squares__item:focus-visible {
 
 .type-char.is-shown {
   opacity: 1;
+}
+
+/* Dust typing (data-type-dust): while dust gathers into a letter, the
+   letter keeps its space and shows the caret, but its own ink is hidden. */
+.type-char.is-forming {
+  opacity: 1;
+  color: transparent;
 }
 
 /* The key phrase in each page's own intro line ("designer", "ceramic artist",
@@ -3725,9 +3738,10 @@ a.work-squares__item:focus-visible {
   line-height: 1.4;
 }
 
-/* Square arrow button: same look and hover as the homepage card arrows
-   (blue fill, arrow turns white and rotates to point right). While the card
-   is open, clicking it goes to the next section (or next project). */
+/* Square arrow button: same blue hover as the homepage card arrows (blue
+   fill, arrow turns white). Its arrow always points right, since it means
+   "next". While the card is open, clicking it goes to the next section (or
+   next project). */
 .project-menu__button {
   position: relative;
   z-index: 2; /* sits on top of the card, in its bottom-right corner */
@@ -3747,7 +3761,8 @@ a.work-squares__item:focus-visible {
 
 .project-menu__button .icon {
   margin: 0 auto;
-  transition: filter var(--hover-duration) ease, rotate var(--hover-duration) ease;
+  rotate: 45deg; /* the north-east arrow, turned to point right */
+  transition: filter var(--hover-duration) ease;
 }
 
 .project-menu__button:focus-visible {
@@ -3813,15 +3828,9 @@ a.work-squares__item:focus-visible {
     visibility 0s;
 }
 
-/* While the card is open the bar stays white with black text and the arrow
-   turns to point right; it only turns blue (white text and arrow) when the
-   bar itself is hovered or focused */
-.project-menu:hover .project-menu__button .icon,
-.project-menu:focus-within .project-menu__button .icon,
-.project-menu.is-open .project-menu__button .icon {
-  rotate: 45deg;
-}
-
+/* While the card is open the button stays white with a black arrow; it
+   only turns blue (white arrow) when the button itself is hovered or
+   focused */
 .project-menu__button:hover,
 .project-menu__button:focus-visible {
   background: var(--color-hover);
@@ -5120,7 +5129,8 @@ html:not(.js) .view-toggle {
     display: none;
   }
 
-  .case-study .cs-section--hero .cs-panel > img:first-child {
+  /* The hero (a still or a live prototype) sits right under the title */
+  .case-study .cs-section--hero .cs-panel > :is(img, iframe):first-child {
     order: -1;
     box-sizing: content-box;
     width: calc(100% + 2 * var(--cs-pad));
@@ -5310,6 +5320,11 @@ html:not(.js) .view-toggle {
 }
 
 /* Frosted glass behind the box: the page is blurred and lightly whitened */
+/* The popup takes focus itself when it opens; no outline for that */
+.about:focus {
+  outline: none;
+}
+
 .about::backdrop {
   background: rgba(246, 249, 255, 0.45);
   backdrop-filter: blur(12px) saturate(1.1);
@@ -6770,6 +6785,7 @@ html:not(.js) .view-toggle {
    orb's moment) and each time the About popup opens. js/main.js
    (orbFlash) adds .is-flashing and takes it off when it ends. Never for
    reduced motion. */
+.orb-photo .orb-photo__light::after,
 .orb-photo.is-flashing .orb-photo__light::after {
   content: "";
   position: absolute;
@@ -6784,7 +6800,25 @@ html:not(.js) .view-toggle {
       rgb(255 210 230 / 0.3) 70%,
       rgb(255 210 230 / 0) 100%);
   opacity: 0;
+  transition: opacity 700ms ease-out; /* fades out when the light leaves the middle */
+}
+
+.orb-photo.is-flashing .orb-photo__light::after {
   animation: orb-flash 2000ms ease-out var(--flash-delay, 0ms) both;
+}
+
+/* Held flash: while the mouse holds the light in the middle of the orb,
+   the flash comes up right away and stays lit; it fades once the light
+   moves away (js/main.js adds and removes .is-lit). */
+.orb-photo.is-lit .orb-photo__light::after {
+  opacity: 1;
+  transition-duration: 120ms;
+}
+
+/* While it glows in the center, the homepage orb opens the About popup
+   when clicked (js/main.js), so it shows the link cursor. */
+.orb-photo.is-lit:not(.about__orb) {
+  cursor: pointer;
 }
 
 @keyframes orb-flash {
@@ -6815,6 +6849,36 @@ html:not(.js) .view-toggle {
 @keyframes page-scan-in {
   from { -webkit-mask-position: 0 -150vh; mask-position: 0 -150vh; }
   to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* Dust edge (html.scan-dust, js/main.js): the same scan-in, but the band's
+   soft edge is a halftone of dots (--scan-mask, drawn in js/main.js), so
+   the page and its lines gather in like dust. Same timing and movement;
+   the strip repeats across the page every --scan-tile. */
+@media (prefers-reduced-motion: no-preference) {
+  html.scan-dust:not(.scan-done) body > .site-header,
+  html.scan-dust:not(.scan-done) body > main,
+  html.scan-dust .page-lines {
+    -webkit-mask-image: var(--scan-mask);
+    mask-image: var(--scan-mask);
+    -webkit-mask-size: var(--scan-tile) 250vh;
+    mask-size: var(--scan-tile) 250vh;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+  }
+
+  html.scan-dust.scan-orb:not(.scan-done) body > main {
+    -webkit-mask-image:
+      var(--scan-mask),
+      linear-gradient(rgb(0 0 0 / var(--orb-a)), rgb(0 0 0 / var(--orb-a)));
+    mask-image:
+      var(--scan-mask),
+      linear-gradient(rgb(0 0 0 / var(--orb-a)), rgb(0 0 0 / var(--orb-a)));
+    -webkit-mask-size: var(--scan-tile) 250vh, var(--ow) var(--oh);
+    mask-size: var(--scan-tile) 250vh, var(--ow) var(--oh);
+    -webkit-mask-repeat: repeat-x, no-repeat;
+    mask-repeat: repeat-x, no-repeat;
+  }
 }
 
 /* Related entries: page preview on hover (js/main.js).
