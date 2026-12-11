@@ -91,6 +91,15 @@
         "cd /private/tmp/claude-501/s/166359389256/scratchpad/site && exec python3 -m http.server 8145"
       ],
       "port": 8145
+    },
+    {
+      "name": "algae-scratch",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/776646719891/scratchpad/site && exec python3 -m http.server 8147"
+      ],
+      "port": 8147
     }
   ]
 }

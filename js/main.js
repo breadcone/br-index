@@ -76,9 +76,9 @@ function pagePath(path) {
           { text: "Persimmon Hachiya", href: "ceramics.html#persimmon-hachiya" },
           { text: "Phalaenopsis", href: "ceramics.html#phalaenopsis" },
           { text: "Ritual in Spring", href: "ceramics.html#ritual-in-spring" },
-          { text: "Ritual in Algae", href: "ceramics.html#ritual-in-algae" },
           { text: "Từ Bi (Compassion)", href: "ceramics.html#tu-bi-compassion" },
           { text: "Ritual in Jade", href: "ceramics.html#ritual-in-jade" },
+          { text: "Ritual in Algae", href: "ceramics.html#ritual-in-algae" },
           { text: "Dendrobium", href: "ceramics.html#dendrobium" }
         ] },
         { label: "Contact", items: [EMAIL, INSTAGRAM] }
@@ -550,6 +550,40 @@ function pagePath(path) {
       '<stop offset="1" stop-color="#7c6cf0"/>' +
       "</linearGradient></defs>";
     document.body.appendChild(defs);
+  }
+
+  // Ceramics pages only: the oval looks like a glaze line, green breaking
+  // to gold, with a slightly uneven edge and fine mineral specks
+  // (css/styles.css, .theme-glaze, holds the colors)
+  if (document.body.classList.contains("theme-glaze")) {
+    var glaze = document.createElementNS(SVG_NS, "svg");
+    glaze.setAttribute("aria-hidden", "true");
+    glaze.setAttribute("width", "0");
+    glaze.setAttribute("height", "0");
+    glaze.style.position = "absolute";
+    glaze.innerHTML =
+      "<defs>" +
+      // green pooling deep, lighter celadon, olive, then breaking to gold
+      '<linearGradient id="oval-glaze" x1="0" y1="0" x2="1" y2="0.35">' +
+      '<stop offset="0" style="stop-color: var(--glaze-deep)"/>' +
+      '<stop offset="0.3" style="stop-color: var(--glaze-green)"/>' +
+      '<stop offset="0.5" style="stop-color: var(--glaze-celadon)"/>' +
+      '<stop offset="0.72" style="stop-color: var(--glaze-olive)"/>' +
+      '<stop offset="1" style="stop-color: var(--glaze-gold)"/>' +
+      "</linearGradient>" +
+      '<filter id="oval-mineral" x="-10%" y="-25%" width="120%" height="150%">' +
+      // a little wobble along the edge, like glaze that ran
+      '<feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="4" result="wobble"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="wobble" scale="1" xChannelSelector="R" yChannelSelector="G" result="line"/>' +
+      // sparse dark iron specks (the brightest bits of the noise), only
+      // where the line is; raise the -13 for fewer specks, lower for more
+      '<feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="11" result="grain"/>' +
+      '<feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.16  0 0 0 0 0.12  0 0 0 0 0.04  20 0 0 0 -13" result="specks"/>' +
+      '<feComposite in="specks" in2="line" operator="in" result="specksOnLine"/>' +
+      '<feMerge><feMergeNode in="line"/><feMergeNode in="specksOnLine"/></feMerge>' +
+      "</filter>" +
+      "</defs>";
+    document.body.appendChild(glaze);
   }
 
   document.querySelectorAll("[data-oval]").forEach(addOval);
@@ -2473,8 +2507,9 @@ function orbFlash(orb, delay) {
       var k = 1 - Math.exp(-t.speed * dt);
       s.x += (t.x - s.x) * k;
       s.y += (t.y - s.y) * k;
-      // (Homepage orb only; the About popup's orb just follows the mouse.)
-      if (s.inAbout === undefined) s.inAbout = !!photo.closest(".about");
+      // (Only orbs marked data-orb-link: the design homepage's. The
+      // ceramics, orchids and About popup orbs just follow the mouse.)
+      if (s.canLight === undefined) s.canLight = photo.hasAttribute("data-orb-link");
       // When the mouse brings the light to the middle of the orb, the orb
       // lights up with the same flash as on page load, right away, and stays
       // lit while the mouse holds it there. It fades once the mouse moves
@@ -2483,7 +2518,7 @@ function orbFlash(orb, delay) {
       // than to light up, so it doesn't flicker at the edge.)
       var off = Math.abs(s.x - ORB.x) / SWING;      // 0 = middle, 1 = either end
       var aim = Math.abs(t.x - ORB.x) / SWING;      // where the mouse is sending it
-      var lit = !s.inAbout && (s.lit
+      var lit = s.canLight && (s.lit
         ? s.following && aim < 0.22 && off < 0.3
         : s.following && aim < 0.15 && off < 0.25);
       if (lit !== !!s.lit) {
@@ -2538,10 +2573,10 @@ function orbFlash(orb, delay) {
   }
 
   // While an orb glows in the center (.is-lit), clicking it opens the
-  // About popup. Not the orb inside the About popup itself, which never
-  // glows (see the glow below).
+  // About popup. Only orbs marked data-orb-link (the design homepage's);
+  // the ceramics, orchids and About popup orbs never glow or click.
   photos.forEach(function (photo) {
-    if (photo.closest(".about")) return;
+    if (!photo.hasAttribute("data-orb-link")) return;
     photo.addEventListener("click", function (e) {
       if (!photo.classList.contains("is-lit") || !window.openAbout) return;
       e.preventDefault();
@@ -2775,24 +2810,31 @@ function orbFlash(orb, delay) {
 /* ==========================================================
    Homepage card Objective box: measure its full height so the
    slide-down can animate to it (with a soft bounce in styles.css).
+   It's measured again right as it opens (hover or keyboard focus), so
+   a reading taken while the cards were hidden (which gave 0 and opened
+   a short box cutting through the text) can't stick.
    ========================================================== */
 (function () {
   var boxes = document.querySelectorAll(".card__objective");
   if (!boxes.length) return;
-  function measure() {
-    boxes.forEach(function (box) {
-      var t = box.style.transition;
-      box.style.transition = "none";
-      box.style.height = "auto";
-      box.style.setProperty("--open-h", box.offsetHeight + "px");
-      box.style.height = "";
-      box.offsetHeight; // apply before restoring the animation
-      box.style.transition = t;
-    });
+  function measure(box) {
+    // scrollHeight is the full text height even while the box is closed,
+    // so nothing has to be resized to read it; + the 1px top and bottom lines
+    var h = box.scrollHeight;
+    if (h > 0) box.style.setProperty("--open-h", h + 2 + "px");
   }
-  measure();
-  window.addEventListener("resize", measure);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  function measureAll() {
+    boxes.forEach(measure);
+  }
+  boxes.forEach(function (box) {
+    var cell = box.closest(".card__desc-cell");
+    var link = box.closest(".card__link");
+    if (cell) cell.addEventListener("pointerenter", function () { measure(box); });
+    if (link) link.addEventListener("focus", function () { measure(box); });
+  });
+  measureAll();
+  window.addEventListener("resize", measureAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAll);
 })();
 
 

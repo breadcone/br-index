@@ -1031,12 +1031,16 @@ a:focus-visible > [data-oval] .oval path,
   grid-area: 5 / 1 / span 2 / span 2;
 }
 
-/* Spring and Algae fill the two cells beside the Phalaenopsis Jar. */
+.work-squares:not([data-order="random"]):is(.work-squares--ceramics, [data-cols="3"], [data-cols="4"]) .work-squares__item--highlight-fourth {
+  grid-area: 7 / -3 / span 2 / -1;
+}
+
+/* Spring and Từ Bi fill the two cells beside the Phalaenopsis Jar. */
 .work-squares:not([data-order="random"]):is(.work-squares--ceramics, [data-cols="3"], [data-cols="4"]) > [data-popup-id="ritual-in-spring"] {
   grid-area: 5 / 3;
 }
 
-.work-squares:not([data-order="random"]):is(.work-squares--ceramics, [data-cols="3"], [data-cols="4"]) > [data-popup-id="ritual-in-algae"] {
+.work-squares:not([data-order="random"]):is(.work-squares--ceramics, [data-cols="3"], [data-cols="4"]) > [data-popup-id="tu-bi-compassion"] {
   grid-area: 6 / 3;
 }
 
@@ -6815,9 +6819,9 @@ html:not(.js) .view-toggle {
   transition-duration: 120ms;
 }
 
-/* While it glows in the center, the homepage orb opens the About popup
-   when clicked (js/main.js), so it shows the link cursor. */
-.orb-photo.is-lit:not(.about__orb) {
+/* While it glows in the center, the design homepage's orb opens the
+   About popup when clicked (js/main.js), so it shows the link cursor. */
+.orb-photo[data-orb-link].is-lit {
   cursor: pointer;
 }
 
@@ -7181,4 +7185,21 @@ html.is-preview .home__right {
   .rs-download:focus-visible .icon {
     translate: none;
   }
+}
+
+/* Ceramics pages (<body class="theme-glaze">): the hover oval looks like a
+   glaze line, deep green breaking to gold, with fine mineral specks. The
+   gradient and texture live in js/main.js; the colors live here. */
+.theme-glaze {
+  --glaze-deep: #3b7a2a;
+  --glaze-green: #62a334;
+  --glaze-celadon: #9cc58a;
+  --glaze-olive: #8f9e2c;
+  --glaze-gold: #d6a73c;
+}
+
+.theme-glaze .oval path {
+  stroke: url(#oval-glaze);
+  stroke-width: calc(var(--oval-stroke) * 1.6); /* thicker, like a brushed glaze line */
+  filter: url(#oval-mineral);
 }

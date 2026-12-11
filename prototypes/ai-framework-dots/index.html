@@ -205,8 +205,13 @@
     // Dot colors, from the AI Framework hero: gray tiles, (unused middle),
     // blue tiles, drifting clouds, and the teal sparkles.
     var INK = ["rgba(176,180,186,0.8)", "rgba(120,170,255,0.85)", "rgba(69,137,255,0.98)",
-               "rgba(110,150,200,0.28)", "rgba(80,230,214,1)"];
-    var TEAL = 4, CLOUD = 3;
+               "rgba(110,150,200,0.28)", "rgba(80,230,214,1)", "rgba(160,200,240,0.5)"];
+    var TEAL = 4, CLOUD = 3, CLOUD_LIT = 5;
+
+    // Clouds drift steadily left to right. CLOUD_SPEED is in dots per
+    // second; a broad, slower patch of light passes over them too.
+    var CLOUD_SPEED = 6;
+    var LIGHT_SPEED = 2.5;
 
     // Even spacing: the five tiles sit on a tidy zigzag, closer together,
     // centered. Each tile's center (art px) in the original drawing, and
@@ -390,7 +395,7 @@
           if (cell.v > restGrid[i]) { restGrid[i] = cell.v; restInk[i] = cell.ink; }
         });
       });
-      var R = 4;
+      var R = 6;
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
           if (!restGrid[y * cols + x]) continue;
@@ -458,6 +463,17 @@
       var fadeIn = Math.min(1, a / 1.6);        // clouds ease in
       var tt = Math.floor(t * 1000 / STEP) * STEP / 1000;
 
+      // Subtle light: a soft teal glow slides slowly across the backdrop
+      // and gently brightens and dims.
+      var gx = W * (0.5 + 0.45 * Math.sin(t * 0.12));
+      var glow = ctx.createRadialGradient(gx, H * 0.15, 0, gx, H * 0.15, W * 0.55);
+      var ga = (0.07 + 0.05 * Math.sin(t * 0.5)) * fadeIn;
+      glow.addColorStop(0, "rgba(80, 200, 190, " + ga + ")");
+      glow.addColorStop(1, "rgba(80, 200, 190, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      var drift = tt * CLOUD_SPEED, lightDrift = tt * LIGHT_SPEED;
       var paths = INK.map(function () { return new Path2D(); });
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
@@ -479,13 +495,17 @@
             dot(paths[restInk[i]], cx, cy, radius(v), square);
             continue;
           }
-          // clouds: soft drifting noise, low and sparse
-          var n = fbm(x * 0.05 + tt * 0.06, y * 0.09 + 11.7);
-          var level = Math.max(0, (n - 0.6) / 0.2) * (1 - halo[i]) * fadeIn * 0.6;
+          // clouds: noise that slides left to right, its shapes changing
+          // only slowly as they travel
+          var n = fbm((x - drift) * 0.05, y * 0.09 + 11.7 + tt * 0.015);
+          // the passing light: brighter, slightly fuller dots where it falls
+          var light = noise((x - lightDrift) * 0.025, y * 0.04 + 40);
+          var level = Math.max(0, (n - 0.58) / 0.2) * (1 - halo[i]) * fadeIn * (0.45 + 0.35 * light);
           if (level > 0.08) {
             // now and then a cloud dot sparkles teal
             var sp = hash(x * 5 + Math.floor(tt * 3), y * 11 + 7);
-            dot(paths[sp > 0.985 ? TEAL : CLOUD], cx, cy, radius(sp > 0.985 ? level + 0.4 : level), square);
+            var ink = sp > 0.985 ? TEAL : light > 0.6 ? CLOUD_LIT : CLOUD;
+            dot(paths[ink], cx, cy, radius(sp > 0.985 ? level + 0.4 : level), square);
           }
         }
       }

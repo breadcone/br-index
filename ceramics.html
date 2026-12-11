@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
-<body class="theme-deep-blue">
+<body class="theme-deep-blue theme-glaze">
 
   <header class="site-header">
     <!-- The glass orb (span.orb) can go back here in place of the name; its styles are kept in css/styles.css -->
@@ -36,7 +36,7 @@
       <section class="box__section related">
         <div>
           <h2 class="label">Related entries</h2>
-          <ul class="link-list">
+          <ul class="link-list" data-oval-vary>
             <!-- data-intro holds each entry's intro line (hover swap is switched off for now; see HOVER_SWAP in js/main.js). -->
             <li><a data-oval data-intro="Brian is a designer working on Mainframe modernization and AI." href="index.html"><img class="icon link-list__arrow" src="images/icons/arrow-north-east.svg" alt="">design</a></li>
             <li><a data-oval data-intro="Brian is an orchid collector&#10;with a focus on natural species&#10;and their close primary hybrids." href="orchids.html"><img class="icon link-list__arrow" src="images/icons/arrow-north-east.svg" alt="">orchids</a></li>
@@ -51,7 +51,7 @@
 
       <section class="box__section access">
         <h2 class="label">Access points</h2>
-        <ul class="link-list">
+        <ul class="link-list" data-oval-vary>
           <li><a data-oval href="mailto:brian.le.de@gmail.com">Email</a></li>
           <li><a data-oval href="https://www.instagram.com/breadcone/" target="_blank" rel="noopener">Instagram</a></li>
         </ul>
@@ -114,10 +114,6 @@
           <img src="images/ceramics/misty-ritual/spring-hero-10-square.jpg" data-full="images/ceramics/misty-ritual/spring-hero-10-large.jpg" width="1800" height="1800" loading="lazy" alt="Ritual in Spring: an olive-green glazed vessel with a tall flared neck against a blue backdrop">
           <span class="work-squares__caption"><span class="work-squares__text"><span class="work-squares__name">Ritual in Spring</span> <span class="work-squares__year">2025</span></span></span>
         </a>
-        <a class="work-squares__item" data-popup-id="ritual-in-algae" data-color="green" href="ceramics.html#ritual-in-algae" data-popup-native data-kind="ceramics" data-materials="Stoneware, copper carbonate wash, glaze">
-          <img src="images/ceramics/ritual-in-algae/algae-hero-9-grid.jpg" data-full="images/ceramics/ritual-in-algae/algae-hero-9-popup.jpg" width="1800" height="1800" loading="lazy" alt="Ritual in Algae: a glossy green ceramic vessel with a tiered neck against a blue backdrop">
-          <span class="work-squares__caption"><span class="work-squares__text"><span class="work-squares__name">Ritual in Algae</span> <span class="work-squares__year">2025</span></span></span>
-        </a>
         <a class="work-squares__item" data-popup-id="tu-bi-compassion" data-popup-alias="ritual-vessel-4" data-color="green" href="ceramics.html#tu-bi-compassion" data-popup-native data-kind="ceramics" data-materials="Stoneware, glaze">
           <img src="images/ceramics/ritual-vessel-4/tu-bi-hero-9-grid.jpg" data-full="images/ceramics/ritual-vessel-4/tu-bi-hero-9-large.jpg" width="1800" height="1800" loading="lazy" alt="Từ Bi (Compassion): a round green-glazed stoneware vessel with a narrow neck and two small curled handles">
           <span class="work-squares__caption"><span class="work-squares__text"><span class="work-squares__name">Từ Bi (Compassion)</span> <span class="work-squares__year">2025</span></span></span>
@@ -126,6 +122,10 @@
            data-popup-native data-kind="ceramics" data-dimensions="7 × 8 × 7 in" data-materials="Stoneware, copper carbonate wash, glaze">
           <img src="images/ceramics/jade-ritual/jade-hero-10-square.jpg" data-full="images/ceramics/jade-ritual/jade-hero-10-large.jpg" width="1800" height="1800" loading="lazy" alt="Ritual in Jade: an olive-green glazed ceramic vessel with a raised foot, a stepped rim, and two small handles">
           <span class="work-squares__caption"><span class="work-squares__text"><span class="work-squares__name">Ritual in Jade</span> <span class="work-squares__year">2025</span></span></span>
+        </a>
+        <a class="work-squares__item work-squares__item--highlight work-squares__item--highlight-fourth" data-popup-id="ritual-in-algae" data-color="green" href="ceramics.html#ritual-in-algae" data-popup-native data-kind="ceramics" data-materials="Stoneware, copper carbonate wash, glaze">
+          <img src="images/ceramics/ritual-in-algae/algae-hero-9-grid.jpg" data-full="images/ceramics/ritual-in-algae/algae-hero-9-popup.jpg" width="1800" height="1800" loading="lazy" alt="Ritual in Algae: a glossy green ceramic vessel with a tiered neck against a blue backdrop">
+          <span class="work-squares__caption"><span class="work-squares__text"><span class="work-squares__name">Ritual in Algae</span> <span class="work-squares__year">2025</span></span></span>
         </a>
         <a class="work-squares__item" data-popup-id="dendrobium" data-popup-alias="dendrobium-bowl" data-color="green" href="ceramics.html#dendrobium" data-popup-native data-kind="ceramics" data-materials="Stoneware, underglaze, glaze">
           <img src="images/ceramics/den-bowl/den-hero-10-grid.jpg" data-full="images/ceramics/den-bowl/den-hero-10-large.jpg" width="1800" height="1800" loading="lazy" alt="Dendrobium: an olive-green bowl with a small sculpted orchid against a blue backdrop">
